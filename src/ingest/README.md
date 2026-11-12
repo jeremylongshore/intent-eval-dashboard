@@ -231,5 +231,5 @@ These markers describe prepared checkout artifacts, never verified deployment.
 A first candidate with no newly verified nonempty row set requires the separate
 `--allow-empty-trust-migration` acknowledgement for local application. It does not
 authorize publishing no-data, overriding blackout policy, or restoring old trust.
-See [the migration plan](../../000-docs/004-PP-PLAN-verification-generation-migration-2026-11-12.md)
+See [the migration plan](../../000-docs/005-PP-PLAN-verification-generation-migration-2026-11-12.md)
 for private candidate review, explicit activation, rollback and remaining boundaries.

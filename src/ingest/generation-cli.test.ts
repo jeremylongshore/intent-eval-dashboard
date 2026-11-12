@@ -207,6 +207,29 @@ describe('default migration CLI and explicit local preparation', () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('collector cwd must match the entry script checkout');
   });
+  it('binds newly integrated private compiled modules into public build admission', async () => {
+    const modulePath = join(root, 'dist/private-ingest/run.js');
+    const bytes = await readFile(modulePath);
+    const canary = join(root, '.git/private-dist-executed');
+    await writeFile(
+      modulePath,
+      Buffer.concat([
+        bytes,
+        Buffer.from(
+          `\nimport { writeFileSync as privateCanary } from 'node:fs'; privateCanary(${JSON.stringify(canary)}, 'executed');\n`,
+        ),
+      ]),
+    );
+    try {
+      const rejected = cli(['--print-generation']);
+      expect(rejected.status).toBe(1);
+      expect(rejected.stderr).toContain('stale or modified compiled renderer');
+      await expect(readFile(canary)).rejects.toMatchObject({ code: 'ENOENT' });
+    } finally {
+      await writeFile(modulePath, bytes);
+    }
+    expect(cli(['--print-generation']).status).toBe(0);
+  });
   it('workflow preparation cannot publish and cache restore cannot cross policy/config generations', async () => {
     const workflow = await readFile(join(checkout, '.github/workflows/regenerate.yml'), 'utf8');
     expect(workflow).toContain('ingest-store-${{ steps.generation.outputs.key }}-');

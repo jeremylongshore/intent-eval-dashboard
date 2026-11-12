@@ -17,6 +17,11 @@ results browser. Architecture is locked by DR-035 (ISEDC Session 8, ratified
 
 ### Added
 
+- Add an opt-in configured private GitHub evidence collector with repository-bound
+  credentials, bounded downloads, isolated private output and shared strict
+  signature/proof verification. Real enrollment and authenticated deployment
+  remain operator-gated; private DSSE admission is explicit.
+
 - Prepare isolated verification-generation stores and exact owned-route migration
   candidates. Bind local application to committed inputs and compiled bytes;
   refuse implicit legacy trust reuse and distinguish preparation from deployment.

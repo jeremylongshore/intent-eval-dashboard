@@ -1,5 +1,9 @@
 # Verification-generation migration proposal
 
+Combined-candidate filing note: this plan was document 004 in standalone PR115.
+The local integration retains the earlier private runbook as 004 and renames this
+newer plan to 005; historical receipt paths and the held PRs remain unchanged.
+
 Status: **Locally qualified; production migration remains unactivated.**
 The isolated branch combines PR111 `cdf4b4bf`, PR112 `1b1a5d7d`, and PR113
 `e5da545a`; all three remain explicit unmerged dependencies. Root approved local
