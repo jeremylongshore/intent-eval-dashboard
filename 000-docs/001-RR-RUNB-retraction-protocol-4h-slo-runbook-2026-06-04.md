@@ -116,11 +116,11 @@ rsync + reload:
 
 ```bash
 # On a tailnet device with VPS access (ssh intentsolutions):
-rsync deploy/retractions.snippet intentsolutions:/etc/caddy/retractions.snippet
+rsync deploy/{result-links.caddy,retractions.snippet} intentsolutions:/etc/caddy/
 
-# On the VPS — set the site root env once in the labs block (first time only):
-#   {$IEP_SITE_ROOT} = /srv/intent-eval-dashboard/site
-#   import retractions.snippet     # inside the labs.intentsolutions.io block
+# In the labs host keep its existing security headers, encoding and root.
+# Replace its try_files and file_server lines with this one import:
+#   import result-links.caddy
 
 caddy validate --config /etc/caddy/Caddyfile     # NEVER skip
 sudo systemctl reload caddy                       # reload — NEVER restart
@@ -154,7 +154,7 @@ The deep URL returns **410 Gone** with the tombstone body, **no site rebuild**.
 | Symptom | Cause | Fix |
 |---|---|---|
 | `generate:retractions` exits 1 "INVALID — refusing to regenerate" | An entry has an out-of-set `reason_class`, no subject, bad JSON, or an unknown field | Fix the offending entry (the error names the index + field), re-run. Fail-closed by design — never a partial regeneration. |
-| `caddy validate` fails | snippet not rsynced, or `{$IEP_SITE_ROOT}` not set, or `import` line missing | Re-rsync; confirm the labs block sets the env + imports the snippet |
+| `caddy validate` fails | routing files missing or a Caddyfile import is incorrect | Confirm both routing files and the labs block import |
 | Deep URL still 200 after reload | tombstone not yet deployed (site rsync pending) or wrong `deep_url_path` | Confirm `site/retracted/<slug>/` deployed; confirm the path matches the live results URL exactly |
 | Deep URL 404 (not 410) | `handle` matcher path mismatch (trailing slash) | The generator matches both slash + non-slash forms; confirm the entry's `deep_url_path` matches the published URL |
 

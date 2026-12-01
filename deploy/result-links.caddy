@@ -1,0 +1,21 @@
+# Import in the public Labs host after setting the site root. The literal order
+# gives a withdrawal priority over a stored result, including its index.html URL.
+route {
+	import retractions.snippet
+	file_server
+}
+
+# Give every unavailable bundle-shaped URL the same status and body. A reader can
+# find current results, and the response reveals no historical or private identity.
+handle_errors {
+	@unavailable_result {
+		expression {http.error.status_code} == 404
+		path_regexp ^/results/(iec|iel|iah|iaj|iar|ccp|jrig|qmd)/sha256-[a-f0-9]{64}(/(index\.html)?)?$
+	}
+	handle @unavailable_result {
+		header Content-Type "text/html; charset=utf-8"
+		header Cache-Control "no-store"
+		header X-Robots-Tag "noindex"
+		respond "<!doctype html><html lang=en><meta charset=utf-8><title>Result unavailable | Intent Labs</title><main><h1>Result unavailable</h1><p>This link has no current public result.</p><p><a href=/evals/>Browse verified results</a></p></main></html>" 404
+	}
+}

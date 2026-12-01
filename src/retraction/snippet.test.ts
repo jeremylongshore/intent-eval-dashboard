@@ -28,7 +28,7 @@ describe('renderSnippet — non-empty', () => {
   });
 
   it('matches the retracted deep URL path in a handle block', () => {
-    expect(snippet).toContain(`handle ${ENTRY.deep_url_path}`);
+    expect(snippet).toContain(`@retracted0 path ${ENTRY.deep_url_path}`);
   });
 
   it('rewrites to the deterministic tombstone file path', () => {
@@ -74,7 +74,9 @@ describe('renderSnippet — non-trailing-slash deep URL', () => {
       retracted_at: '2026-06-04T12:00:00Z',
     };
     const snippet = renderSnippet([entry]);
-    expect(snippet).toContain('handle /results/iec/no-slash /results/iec/no-slash/');
+    expect(snippet).toContain(
+      '@retracted0 path /results/iec/no-slash/ /results/iec/no-slash /results/iec/no-slash/index.html',
+    );
     expect(snippet).toContain('status 410');
   });
 });
@@ -88,7 +90,7 @@ describe('renderSnippet — multiple entries', () => {
       retracted_at: '2026-06-04T13:00:00Z',
     };
     const snippet = renderSnippet([ENTRY, second]);
-    const blocks = snippet.match(/\bhandle \//g) ?? [];
+    const blocks = snippet.match(/\bhandle @retracted\d+/g) ?? [];
     expect(blocks.length).toBe(2);
     expect(snippet).toContain('reason_class=partner-request');
     expect(snippet).toContain('reason_class=methodology-error');

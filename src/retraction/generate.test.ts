@@ -106,7 +106,7 @@ describe('synthetic end-to-end (in-process, no VPS)', () => {
     // 3a. The snippet on disk has the 410 directive for the deep URL.
     const snippet = await readFile(snippetPath, 'utf8');
     expect(snippet).toContain('status 410');
-    expect(snippet).toContain('handle /results/iec/0190b8e5/');
+    expect(snippet).toContain('@retracted0 path /results/iec/0190b8e5/');
 
     // 3b. The tombstone file exists at the deterministic location.
     const tombAbs = join(siteRoot, tombstoneRepoPath(ENTRY.deep_url_path));

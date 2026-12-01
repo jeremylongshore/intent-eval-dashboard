@@ -12,6 +12,8 @@ on:
       - 'src/**'
       - 'ingest/**'
       - 'scripts/**'
+      - 'deploy/result-links.caddy'
+      - 'deploy/retractions.snippet'
       - 'site/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -25,6 +27,8 @@ on:
       - 'src/**'
       - 'ingest/**'
       - 'scripts/**'
+      - 'deploy/result-links.caddy'
+      - 'deploy/retractions.snippet'
       - 'site/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -63,6 +67,12 @@ jobs:
 
       - name: Full gate (lint + typecheck + test + build + generate + C3)
         run: pnpm run check
+
+      - name: Exercise public result routing through Caddy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y caddy
+          node --test scripts/test-result-routes.mjs
 
       - name: Coverage
         run: pnpm run test:coverage
