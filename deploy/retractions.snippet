@@ -9,9 +9,8 @@
 #   3. caddy validate   (NEVER skip)
 #   4. systemctl reload caddy   (reload — NEVER restart; 24 prod containers)
 #
-# The labs site block must set the site root env once and import this file:
-#   {$IEP_SITE_ROOT} = /srv/intent-eval-dashboard/site
-#   import retractions.snippet
+# Import this file inside the labs result routes before the static file server.
+# The handlers inherit the public site root.
 #
 # Each block returns 410 Gone and serves the tombstone body. 410 (not 404) is
 # the honest status: the resource existed and was intentionally withdrawn. The

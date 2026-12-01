@@ -13,8 +13,8 @@
  *
  * Caddy form (verified against Caddy v2 file_server `status` subdirective):
  *
- *   handle /results/iec/<key>/ /results/iec/<key> {
- *       root * {$IEP_SITE_ROOT}
+ *   @retracted0 path /results/iec/<key>/ /results/iec/<key> /results/iec/<key>/index.html
+ *   handle @retracted0 {
  *       rewrite * /retracted/results-iec-<key>/index.html
  *       header X-IEP-Retraction-Reason "<reason_class>"
  *       file_server {
@@ -25,8 +25,7 @@
  * `file_server`'s `status 410` subdirective serves the rewritten tombstone FILE
  * as the response body while overriding the status to 410 — the one directive
  * that gives us "honest 410 + disclosure body" in a single, version-portable
- * block. `root` is parameterized via the `{$IEP_SITE_ROOT}` Caddy env so the
- * snippet is host-path agnostic (the VPS block sets it once).
+ * block. The handler inherits the site root configured on its public host.
  *
  * NO Hugo / NO site rebuild (GC binding, DR-035 § 8): this is a flat text file
  * generated from `retractions.json`. The retraction takes effect via
@@ -63,23 +62,22 @@ function caddyComment(value: string): string {
  * trailing-slash and non-slash forms so a deep link 410s either way.
  */
 function pathMatchers(path: string): string {
-  if (path.endsWith('/')) {
-    const noSlash = path.replace(/\/+$/, '');
-    return noSlash === '' ? path : `${path} ${noSlash}`;
-  }
-  return `${path} ${path}/`;
+  let end = path.endsWith('/index.html') ? path.length - '/index.html'.length : path.length;
+  while (end > 0 && path[end - 1] === '/') end--;
+  const base = path.slice(0, end);
+  return base === '' ? '/ /index.html' : `${base}/ ${base} ${base}/index.html`;
 }
 
 /**
  * Render the `handle` block for one retracted deep URL: match the path, rewrite
  * to the tombstone file, tag a response header, and serve it with a 410 status.
  */
-function handleBlockFor(entry: RetractionEntry): string {
+function handleBlockFor(entry: RetractionEntry, index: number): string {
   const matchers = pathMatchers(entry.deep_url_path);
   const tombstone = tombstoneSitePath(entry.deep_url_path);
   return `\t# retracted ${caddyComment(entry.retracted_at)} — reason_class=${entry.reason_class}
-\thandle ${matchers} {
-\t\troot * {$IEP_SITE_ROOT}
+\t@retracted${index} path ${matchers}
+\thandle @retracted${index} {
 \t\trewrite * ${caddyQuote(tombstone)}
 \t\theader X-IEP-Retraction-Reason "${caddyQuote(entry.reason_class)}"
 \t\tfile_server {
@@ -100,9 +98,8 @@ const SNIPPET_HEADER = `# retractions.snippet — GENERATED from retractions.jso
 #   3. caddy validate   (NEVER skip)
 #   4. systemctl reload caddy   (reload — NEVER restart; 24 prod containers)
 #
-# The labs site block must set the site root env once and import this file:
-#   {$IEP_SITE_ROOT} = /srv/intent-eval-dashboard/site
-#   import retractions.snippet
+# Import this file inside the labs result routes before the static file server.
+# The handlers inherit the public site root.
 #
 # Each block returns 410 Gone and serves the tombstone body. 410 (not 404) is
 # the honest status: the resource existed and was intentionally withdrawn. The
