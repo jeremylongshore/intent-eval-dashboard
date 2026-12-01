@@ -138,6 +138,29 @@ describe('default migration CLI and explicit local preparation', () => {
     expect(later.stdout).toContain('✓ ingest-render complete');
     expect(later.stdout).not.toContain(': VERIFIED');
   }, 30000);
+  it('isolates cold operator output from the public checkout after public activation', async () => {
+    const runner = await mkdtemp(join(tmpdir(), 'dashboard-runner-'));
+    try {
+      const opts = ['--runner-private-state'];
+      const env = { RUNNER_TEMP: runner };
+      expect(cli(opts, { RUNNER_TEMP: root }).stderr).toContain('outside the public Git checkout');
+      expect(cli([...opts, '--internal', root], env).stderr).toContain('owns its state paths');
+      const result = cli(opts, env);
+      expect(result.status, result.stderr).toBe(0);
+      const selector = cli(['--print-generation']).stdout.trim();
+      const operator = join(runner, 'dashboard-state/operator', selector);
+      const marker = join(operator, '.verification-generation.json');
+      expect(await readFile(marker, 'utf8')).toContain('prepared-artifact');
+      expect(await readFile(join(operator, 'internal/results/index.html'), 'utf8')).toContain(
+        'tailnet-only',
+      );
+      await writeFile(marker, '{}');
+      expect(cli(opts, env).stderr).toContain('MIGRATION_REQUIRED');
+    } finally {
+      await rm(runner, { recursive: true, force: true });
+    }
+  }, 30000);
+
   it('empty claimed manifests cannot emit VERIFIED or overwrite an existing current-generation snapshot', async () => {
     const selection = cli(['--print-generation']);
     expect(selection.status, selection.stderr).toBe(0);

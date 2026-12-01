@@ -22,8 +22,8 @@
 
 import { fileURLToPath } from 'node:url';
 import { readFileSync, realpathSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { resolve, join, sep, isAbsolute } from 'node:path';
+import { mkdir, mkdtemp, lstat } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { requireCommittedInputs, verifyBuildProvenance } from './build-provenance.mjs';
 
@@ -71,9 +71,29 @@ async function main(argv) {
   } = await import('../dist/ingest/verification-generation.js');
   const { prepareGenerationCandidate, applyGenerationCandidate } =
     await import('../dist/ingest/generation-routes.js');
-  const storeBase = resolve(process.cwd(), arg(argv, '--root', '.ingest-store'));
+  const privateRunner = argv.includes('--runner-private-state');
+  let runnerTemp;
+  if (privateRunner) {
+    if (
+      !process.env.RUNNER_TEMP ||
+      !isAbsolute(process.env.RUNNER_TEMP) ||
+      argv.includes('--root') ||
+      argv.includes('--internal')
+    ) {
+      throw new Error(
+        'private runner mode requires an absolute RUNNER_TEMP and owns its state paths',
+      );
+    }
+    runnerTemp = realpathSync(process.env.RUNNER_TEMP);
+    if (runnerTemp === scriptRoot || runnerTemp.startsWith(scriptRoot + sep)) {
+      throw new Error('runner state must be outside the public Git checkout');
+    }
+    process.umask(0o077);
+  }
+  const storeBase = runnerTemp
+    ? join(runnerTemp, 'dashboard-state/store')
+    : resolve(process.cwd(), arg(argv, '--root', '.ingest-store'));
   const siteRoot = resolve(process.cwd(), arg(argv, '--site', 'site'));
-  const internalRoot = resolve(process.cwd(), arg(argv, '--internal', 'site-internal'));
   const nowIso = new Date().toISOString();
 
   const pinned = parsePinnedSubjects(
@@ -86,12 +106,31 @@ async function main(argv) {
     return 0;
   }
   const root = generationStoreRoot(storeBase, generation);
+  const internalRoot = runnerTemp
+    ? join(runnerTemp, 'dashboard-state/operator', generationSelector(generation))
+    : resolve(process.cwd(), arg(argv, '--internal', 'site-internal'));
+  if (runnerTemp) {
+    const { assertOperatorInternalRoot } = await import('../dist/lib/operator-internal-root.js');
+    for (const dir of [root, internalRoot, join(runnerTemp, 'dashboard-route-work')]) {
+      const canonical = await assertOperatorInternalRoot(dir, 'runner state');
+      if (
+        canonical !== dir ||
+        canonical === scriptRoot ||
+        canonical.startsWith(scriptRoot + sep) ||
+        scriptRoot.startsWith(canonical + sep)
+      ) {
+        throw new Error('runner state path must be canonical and separate from the checkout');
+      }
+    }
+  }
   const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   // Private checkout metadata is outside published output and git add -A.
   const gitDir = resolve(
     execFileSync('git', ['rev-parse', '--git-common-dir'], { encoding: 'utf8' }).trim(),
   );
-  const privateRoot = join(gitDir, 'task-receipts', 'generation-candidates');
+  const privateRoot = runnerTemp
+    ? join(runnerTemp, 'dashboard-route-work')
+    : join(gitDir, 'task-receipts', 'generation-candidates');
   for (const flag of ['--prepare-trust-migration', '--apply-prepared-generation']) {
     if (
       argv.includes(flag) &&
@@ -122,10 +161,21 @@ async function main(argv) {
     );
     return 0;
   }
+  // A cache eviction can leave a brand-new operator root. A currently qualified
+  // public marker is still mandatory; existing operator state must qualify too.
+  const newOperatorRoot =
+    runnerTemp &&
+    (await lstat(internalRoot).then(
+      () => false,
+      (err) => {
+        if (err.code === 'ENOENT') return true;
+        throw err;
+      },
+    ));
   if (
     !prepare &&
     (!(await hasCurrentArtifactGeneration(siteRoot, generation)) ||
-      !(await hasCurrentArtifactGeneration(internalRoot, generation)))
+      (!newOperatorRoot && !(await hasCurrentArtifactGeneration(internalRoot, generation))))
   ) {
     throw new Error(
       'MIGRATION_REQUIRED: prepare and review a generation candidate; legacy routes and stores are not current trust evidence',

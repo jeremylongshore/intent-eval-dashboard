@@ -74,6 +74,9 @@ jobs:
           sudo apt-get install -y caddy
           node --test scripts/test-result-routes.mjs
 
+      - name: Exercise encrypted state and public Git staging boundaries
+        run: python3 scripts/test-regeneration-state.py
+
       - name: Coverage
         run: pnpm run test:coverage
 
