@@ -273,9 +273,13 @@ describe('default migration CLI and explicit local preparation', () => {
   });
   it('workflow preparation cannot publish and cache restore cannot cross policy/config generations', async () => {
     const workflow = await readFile(join(checkout, '.github/workflows/regenerate.yml'), 'utf8');
-    expect(workflow).toContain('ingest-store-${{ steps.generation.outputs.key }}-');
-    expect(workflow).not.toMatch(/restore-keys:\s*ingest-store-\s*\n/);
-    for (const step of ['Commit + push', 'Trigger deploy']) {
+    expect(workflow).toContain('sealed-v1-${{ steps.generation.outputs.key }}-');
+    expect(workflow).not.toMatch(/restore-keys:\s*sealed-v1-\s*\n/);
+    expect(workflow).not.toContain('path: .ingest-store');
+    expect(workflow).not.toContain('ingest-store-${{');
+    expect(workflow).toContain('path: ${{ runner.temp }}/dashboard-state.gpg');
+    expect(workflow).toContain('node scripts/stage-public-refresh.mjs');
+    for (const step of ['Commit + push', 'Trigger deploy', 'Save authenticated ciphertext only']) {
       const block = workflow.slice(workflow.indexOf(`- name: ${step}`)).split('\n      - name:')[0];
       expect(block).toContain('inputs.prepare_trust_generation != true');
       expect(block).toContain("steps.ingest.outputs.blackout != 'true'");
