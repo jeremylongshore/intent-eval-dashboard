@@ -2,7 +2,7 @@ name: Regenerate site (eval-sets + live ingest-render)
 
 # Daily cron (06:00 UTC) + manual workflow_dispatch.
 #
-# Two refresh passes, both writing into site/ (+ site-internal/), then one
+# Two refresh passes produce public pages, then one
 # diff -> commit -> push that fires the existing deploy.yml (paths: site/**):
 #
 #   1. regenerate.py — reads data/eval-sets.json, queries upstream via gh api
@@ -18,21 +18,11 @@ name: Regenerate site (eval-sets + live ingest-render)
 #      a stale badge (NEVER a synthetic pass); a repo that has NEVER verified
 #      renders honest no-data. The script exits non-zero ONLY on machinery
 #      failure (build/import/crash) (the 7-day-silence binding owns paging, not
-#      this cron). The rendered HTML under site/ + site-internal/ is the
-#      committed artifact, so daily commit churn is expected (freshness is the
-#      point).
+#      this cron). Only public HTML is committed.
 #
-# LAST-KNOWN-GOOD PERSISTENCE (bead nr75.17, after the 2026-06-08 incident):
-# .ingest-store/ holds the per-repo VERIFIED snapshots + content-addressed
-# bundles + gate-result bodies. It is gitignored, so committing it would NOT
-# persist it across runs (and a committed-store write via GITHUB_TOKEN would not
-# fire deploy.yml anyway — see the "Trigger deploy" note). Instead we persist it
-# via actions/cache, keyed per-repo+run with a restore-keys fallback so each run
-# restores the most recent prior store. The renderer already serves a failed
-# repo's prior-good snapshot (src/ingest/renderer.ts buildRenderInput stamps
-# staleSince) — persisting the store is what makes a PARTIAL fetch failure (e.g.
-# 2 of 4 verify) keep the unfetched rows live-but-stale instead of regressing
-# them to no-data. Proof: src/ingest/partial-fetch-lkg.test.ts.
+# Last-known-good snapshots and operator pages are sealed together outside the
+# checkout. Only authenticated ciphertext may enter Actions cache. Public
+# publication stages the two public site roots explicitly.
 #
 # On failure: posts to the Buzz sys-health channel through the
 # iep-health-alerts webhook (replaced the retired tailnet ntfy, bead
@@ -68,6 +58,7 @@ concurrency:
 
 jobs:
   regenerate:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -103,32 +94,41 @@ jobs:
         run: |
           python3 scripts/regenerate.py
 
-      # Restore the persisted last-known-good ingest store (bead nr75.17). The
-      # cache holds only the exact policy/config namespace under .ingest-store/ — every repo's prior VERIFIED snapshot +
-      # content-addressed bundles + gate-result bodies. The keyed entry is unique
-      # per run (so each run writes a fresh entry — actions/cache entries are
-      # immutable), and restore-keys selects only this exact generation/configuration. If the
-      # cache is cold (first run / eviction), the store starts empty and repos
-      # that fail to fetch render honest no-data until their first verify — the
-      # correct floor, never a synthetic pass.
       - name: Resolve exact verification generation
         id: generation
         run: |
           selector=$(node --experimental-strip-types scripts/ingest-render.ts --print-generation)
           echo "selector=$selector" >> "$GITHUB_OUTPUT"
           echo "key=${selector//\//-}" >> "$GITHUB_OUTPUT"
+          echo "DASHBOARD_PRIVATE_STATE=$RUNNER_TEMP/dashboard-state" >> "$GITHUB_ENV"
+          echo "DASHBOARD_STATE_SELECTOR=$selector" >> "$GITHUB_ENV"
 
-      - name: Restore last-known-good ingest store (nr75.17)
+      - name: Restore sealed last-known-good state
+        if: inputs.prepare_trust_generation != true
         uses: actions/cache/restore@v6
         with:
-          path: .ingest-store/${{ steps.generation.outputs.selector }}
-          key: ingest-store-${{ steps.generation.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dashboard-state.gpg
+          key: sealed-v1-${{ steps.generation.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ingest-store-${{ steps.generation.outputs.key }}-
+            sealed-v1-${{ steps.generation.outputs.key }}-
+
+      - name: Open private state outside the public checkout
+        if: inputs.prepare_trust_generation != true
+        env:
+          DASHBOARD_STATE_KEY: ${{ secrets.DASHBOARD_STATE_KEY }}
+        run: |
+          if [ "${#DASHBOARD_STATE_KEY}" -lt 32 ]; then
+            echo "::error::Provision the dedicated DASHBOARD_STATE_KEY before publishing"
+            exit 1
+          fi
+          if [ -f "$RUNNER_TEMP/dashboard-state.gpg" ]; then
+            python3 scripts/regeneration-state.py restore "$DASHBOARD_STATE_SELECTOR" \
+              "$DASHBOARD_PRIVATE_STATE" "$RUNNER_TEMP/dashboard-state.gpg"
+          fi
 
       # Live verify-before-render: fetch each repo's signed report-manifest from
       # its GitHub Release, re-verify (OIDC + Rekor + DSSE + kernel schema), and
-      # render site/ + site-internal/ from the VERIFIED snapshots. A repo that
+      # render public and restricted roots from the VERIFIED snapshots. A repo that
       # fails this run falls back to its restored prior-good snapshot (stale
       # badge); a never-verified repo renders no-data. Exits non-zero only on
       # machinery failure.
@@ -144,7 +144,7 @@ jobs:
       # once after a backoff; if STILL 0, treat it as a transient blackout and
       # SKIP commit/deploy (the prior good deploy stays live). Any real result
       # (>=1 verified) proceeds normally. NOTE: the retry does NOT wipe
-      # .ingest-store — that would destroy the restored last-known-good
+      # the selected private store — that would destroy the restored last-known-good
       # snapshots, regressing a partial-success render. The stores are
       # content-addressed + idempotent (a snapshot is written ONLY on a full
       # verify), so re-running over the same store is safe and preserves
@@ -154,17 +154,18 @@ jobs:
         if: inputs.prepare_trust_generation != true
         run: |
           run_ingest() {
-            node --experimental-strip-types scripts/ingest-render.ts --supervised --root .ingest-store 2>&1 | tee /tmp/ingest.log
+            node --experimental-strip-types scripts/ingest-render.ts --supervised \
+              --runner-private-state 2>&1 | tee "$RUNNER_TEMP/ingest.log"
           }
           if ! run_ingest; then
             echo "::error::ingest-render failed before its completion signal — refusing to commit or deploy"
             exit 1
           fi
-          if ! grep -q '^✓ ingest-render complete ' /tmp/ingest.log; then
+          if ! grep -q '^✓ ingest-render complete ' "$RUNNER_TEMP/ingest.log"; then
             echo "::error::ingest-render exited without its completion signal — refusing to commit or deploy"
             exit 1
           fi
-          verified=$(grep -c ': VERIFIED' /tmp/ingest.log || true)
+          verified=$(grep -c ': VERIFIED' "$RUNNER_TEMP/ingest.log" || true)
           if [ "${verified:-0}" -eq 0 ]; then
             echo "::warning::ingest verified 0 repos — likely a transient manifest-fetch blackout; retrying once after 45s backoff (last-known-good store preserved)"
             sleep 45
@@ -172,11 +173,11 @@ jobs:
               echo "::error::ingest-render retry failed — refusing to commit or deploy"
               exit 1
             fi
-            if ! grep -q '^✓ ingest-render complete ' /tmp/ingest.log; then
+            if ! grep -q '^✓ ingest-render complete ' "$RUNNER_TEMP/ingest.log"; then
               echo "::error::ingest-render retry exited without its completion signal — refusing to commit or deploy"
               exit 1
             fi
-            verified=$(grep -c ': VERIFIED' /tmp/ingest.log || true)
+            verified=$(grep -c ': VERIFIED' "$RUNNER_TEMP/ingest.log" || true)
           fi
           echo "verified=${verified:-0}" >> "$GITHUB_OUTPUT"
           if [ "${verified:-0}" -eq 0 ]; then
@@ -196,22 +197,24 @@ jobs:
             exit 1
           fi
           node --experimental-strip-types scripts/ingest-render.ts --supervised \
-            --root .ingest-store --prepare-trust-migration "$RUNNER_TEMP/trust-candidate"
+            --runner-private-state --prepare-trust-migration "$RUNNER_TEMP/trust-candidate"
           echo "Candidate is private runner-local preparation, not deployed activation." >> "$GITHUB_STEP_SUMMARY"
           echo "No operator-internal HTML is uploaded as a public artifact." >> "$GITHUB_STEP_SUMMARY"
 
-      # Persist the updated last-known-good store for the next run (bead nr75.17).
-      # Save ALWAYS (even on a 0-verified blackout) so any prior-good snapshots
-      # that survived this run carry forward. The keyed entry is unique per run
-      # so the immutable-cache write never collides; the next run's restore-keys
-      # prefix picks up this newest entry. Skipped only when no store exists
-      # (cold cache + total fetch failure → nothing to persist).
-      - name: Save last-known-good ingest store (nr75.17)
-        if: always() && steps.generation.outcome == 'success' && hashFiles('.ingest-store/**') != ''
+      - name: Seal successfully rendered private state
+        if: inputs.prepare_trust_generation != true && steps.ingest.outputs.blackout != 'true'
+        env:
+          DASHBOARD_STATE_KEY: ${{ secrets.DASHBOARD_STATE_KEY }}
+        run: |
+          python3 scripts/regeneration-state.py seal "$DASHBOARD_STATE_SELECTOR" \
+            "$DASHBOARD_PRIVATE_STATE" "$RUNNER_TEMP/dashboard-state.gpg"
+
+      - name: Save authenticated ciphertext only
+        if: inputs.prepare_trust_generation != true && steps.ingest.outputs.blackout != 'true'
         uses: actions/cache/save@v6
         with:
-          path: .ingest-store/${{ steps.generation.outputs.selector }}
-          key: ingest-store-${{ steps.generation.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/dashboard-state.gpg
+          key: sealed-v1-${{ steps.generation.outputs.key }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Restore public analytics after generation
         run: pnpm run generate:analytics
@@ -219,13 +222,14 @@ jobs:
       - name: Detect changes
         id: diff
         run: |
-          if git diff --quiet; then
+          node scripts/stage-public-refresh.mjs
+          if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "::notice::no diff — nothing to commit"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "::notice::diff detected — will commit"
-            git diff --stat
+            git diff --cached --stat
           fi
 
       - name: Commit + push
@@ -233,7 +237,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
           git commit -s -m "chore(regenerate): site refresh (eval-sets + live ingest-render)
 
           $(date -u +%FT%TZ) — automated refresh. eval-set meta from upstream

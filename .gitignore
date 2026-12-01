@@ -10,17 +10,14 @@ dist/
 .astro/
 site/dist/
 site/.astro/
-# site-internal/ is the TAILNET-ONLY operator output (puxu.9). Its generated
-# HTML IS committed (so the VPS checkout has it for the future tailnet-only
-# Caddy block) — only build artifacts under it are ignored, mirroring site/.
-site-internal/dist/
-site-internal/.astro/
+# Operator pages are restricted output. Generate them locally or under a private runner root.
+/site-internal/
 .cache/
 build/
 
 # --- Live ingest content/snapshot/gate-row stores (local + VPS; like /var/lib) ---
 # Verified bundles are content-addressed here by the ingest pass; the rendered
-# HTML in site/ + site-internal/ is the committed artifact, not the raw store.
+# Public HTML in site/ is the committed artifact. Keep raw stores outside the public checkout.
 .ingest-store/
 
 # --- Go (cmd/labs-tui/ reserved for v0.2.0+) ---

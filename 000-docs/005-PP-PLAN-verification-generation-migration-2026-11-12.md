@@ -245,3 +245,11 @@ and 99.69% functions with unchanged floors. The chain took 385.97 seconds, inclu
 `7866aae5d0ee2573a4f684adf3cbd41ffb8f8fb6`. This results-only update follows that
 qualification. The earlier failed CodeQL result remains in private delivery receipts;
 no alert was dismissed or suppressed. Production activation remains held.
+
+## Public refresh and restricted state
+
+The GitHub refresh uses `--runner-private-state` on the reviewed `main` source. Raw bundles, generation candidates, backups and operator HTML live under `RUNNER_TEMP`, outside the public checkout. The public staging script accepts changes in the tracked public site roots and new routes owned by the public results generator. A pre-staged file or unexpected new public path stops publication.
+
+The existing Actions cache transports one GnuPG-encrypted archive containing the exact selected store and operator generation. Provision the purpose-specific `DASHBOARD_STATE_KEY` repository secret from the operator's approved secret store. Use at least 32 random bytes represented on a single line and retain a recoverable operator copy. The deployment and alerting credentials have other purposes. Restore authenticates the archive before opening it, rejects paths outside the selected namespaces, and creates an isolated output tree. This cache is for last-known-good recovery and is subject to eviction. Use the same selector and key with `scripts/regeneration-state.py restore` to inspect a retained ciphertext in a private operator directory outside Git.
+
+A new operator root may be populated only once the public marker already matches the reviewed generation. Existing operator state always requires its own matching marker. First public migration still requires explicit review and application. A blackout or failed restore skips publication. Freshly prepared migration candidates stay private to the runner and are never cached by the preparation mode.

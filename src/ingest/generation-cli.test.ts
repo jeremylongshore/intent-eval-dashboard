@@ -138,6 +138,33 @@ describe('default migration CLI and explicit local preparation', () => {
     expect(later.stdout).toContain('✓ ingest-render complete');
     expect(later.stdout).not.toContain(': VERIFIED');
   }, 30000);
+  it('isolates cold operator output from the public checkout after public activation', async () => {
+    const runner = await mkdtemp(join(tmpdir(), 'dashboard-runner-'));
+    try {
+      const opts = ['--runner-private-state'];
+      const env = { RUNNER_TEMP: runner };
+      expect(cli(opts, { RUNNER_TEMP: root }).stderr).toContain('outside the public Git checkout');
+      expect(cli([...opts, '--internal', root], env).stderr).toContain('owns its state paths');
+      const redirected = join(runner, 'dashboard-state');
+      await symlink(join(root, '.git'), redirected);
+      expect(cli(opts, env).stderr).toContain('symlink in generated path');
+      await rm(redirected);
+      const result = cli(opts, env);
+      expect(result.status, result.stderr).toBe(0);
+      const selector = cli(['--print-generation']).stdout.trim();
+      const operator = join(runner, 'dashboard-state/operator', selector);
+      const marker = join(operator, '.verification-generation.json');
+      expect(await readFile(marker, 'utf8')).toContain('prepared-artifact');
+      expect(await readFile(join(operator, 'internal/results/index.html'), 'utf8')).toContain(
+        'tailnet-only',
+      );
+      await writeFile(marker, '{}');
+      expect(cli(opts, env).stderr).toContain('MIGRATION_REQUIRED');
+    } finally {
+      await rm(runner, { recursive: true, force: true });
+    }
+  }, 30000);
+
   it('empty claimed manifests cannot emit VERIFIED or overwrite an existing current-generation snapshot', async () => {
     const selection = cli(['--print-generation']);
     expect(selection.status, selection.stderr).toBe(0);
@@ -250,9 +277,13 @@ describe('default migration CLI and explicit local preparation', () => {
   });
   it('workflow preparation cannot publish and cache restore cannot cross policy/config generations', async () => {
     const workflow = await readFile(join(checkout, '.github/workflows/regenerate.yml'), 'utf8');
-    expect(workflow).toContain('ingest-store-${{ steps.generation.outputs.key }}-');
-    expect(workflow).not.toMatch(/restore-keys:\s*ingest-store-\s*\n/);
-    for (const step of ['Commit + push', 'Trigger deploy']) {
+    expect(workflow).toContain('sealed-v1-${{ steps.generation.outputs.key }}-');
+    expect(workflow).not.toMatch(/restore-keys:\s*sealed-v1-\s*\n/);
+    expect(workflow).not.toContain('path: .ingest-store');
+    expect(workflow).not.toContain('ingest-store-${{');
+    expect(workflow).toContain('path: ${{ runner.temp }}/dashboard-state.gpg');
+    expect(workflow).toContain('node scripts/stage-public-refresh.mjs');
+    for (const step of ['Commit + push', 'Trigger deploy', 'Save authenticated ciphertext only']) {
       const block = workflow.slice(workflow.indexOf(`- name: ${step}`)).split('\n      - name:')[0];
       expect(block).toContain('inputs.prepare_trust_generation != true');
       expect(block).toContain("steps.ingest.outputs.blackout != 'true'");
