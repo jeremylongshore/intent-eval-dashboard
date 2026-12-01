@@ -62,7 +62,9 @@ function caddyComment(value: string): string {
  * trailing-slash and non-slash forms so a deep link 410s either way.
  */
 function pathMatchers(path: string): string {
-  const base = path.replace(/(?:\/index\.html|\/+)$/, '');
+  let end = path.endsWith('/index.html') ? path.length - '/index.html'.length : path.length;
+  while (end > 0 && path[end - 1] === '/') end--;
+  const base = path.slice(0, end);
   return base === '' ? '/ /index.html' : `${base}/ ${base} ${base}/index.html`;
 }
 
