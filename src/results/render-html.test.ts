@@ -262,14 +262,23 @@ describe('renderAllEvalsPage', () => {
     expect(html).toContain(`blob/${FULL_SHA}/${SPEC_PATH}">See the test</a>`);
     expect(html).toContain(`href="${bundleUrl('jrig', jrigRow.bundleKey)}">Signed record</a>`);
   });
-  it('shows every signed reason except the redundant rollout line, and no hashes', () => {
-    expect(html).toContain('<li>7/10 criteria passed on model-x</li>');
-    expect(html).toContain('<li>thresholds did not pass</li>');
-    expect(html).not.toContain('rollout decision is');
+  it('shows every signed reason in its original order and keeps hashes out of the visible text', () => {
+    expect(html).toContain(jrigRow.reasons!.map((reason) => `<li>${reason}</li>`).join(''));
     const visible = html.replace(/<[^>]+>/g, ' ');
     expect(visible).not.toContain(POLICY_HASH);
     expect(visible).not.toContain(jrigRow.bundleKey);
   });
+  it.each(['warn', 'obsolete_review'])(
+    'retains the distinct %s rollout reason on an advisory row',
+    (rollout) => {
+      const reason = `rollout decision is ${rollout}`;
+      const out = renderAllEvalsPage({
+        repos: [repo({ rows: [row({ decision: 'advisory', reasons: [reason] })] })],
+      });
+      expect(out).toContain('>Needs attention</span>');
+      expect(out).toContain(`<td>${reason}</td>`);
+    },
+  );
   it('explains the jargon in the reasons', () => {
     for (const word of ['Criteria', 'blocker', 'Regression comparison', 'Thresholds']) {
       expect(html).toContain(word);

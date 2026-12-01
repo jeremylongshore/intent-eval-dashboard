@@ -531,12 +531,9 @@ function linksCell(row: ResultsRow): string {
   return links.join(' · ');
 }
 
-/**
- * The "what happened" cell: every signed reason, verbatim and in order, minus
- * the "rollout decision is ..." line, which only restates the Result column.
- */
+/** The gate result and the rollout decision are distinct. Keep every signed reason in order. */
 function whatHappened(row: ResultsRow): string {
-  const reasons = (row.reasons ?? []).filter((r) => !/^rollout decision is /i.test(r));
+  const reasons = row.reasons ?? [];
   if (reasons.length === 0) return '<code>—</code>';
   if (reasons.length === 1) return esc(reasons[0] ?? '');
   return `<ul class="reasons">${reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>`;
