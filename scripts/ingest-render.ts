@@ -22,7 +22,7 @@
 
 import { fileURLToPath } from 'node:url';
 import { readFileSync, realpathSync } from 'node:fs';
-import { resolve, join, sep, isAbsolute } from 'node:path';
+import { resolve, join, sep, isAbsolute, relative } from 'node:path';
 import { mkdir, mkdtemp, lstat } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { requireCommittedInputs, verifyBuildProvenance } from './build-provenance.mjs';
@@ -69,7 +69,7 @@ async function main(argv) {
     hasCurrentArtifactGeneration,
     newlyVerifiedRepoCount,
   } = await import('../dist/ingest/verification-generation.js');
-  const { prepareGenerationCandidate, applyGenerationCandidate } =
+  const { prepareGenerationCandidate, applyGenerationCandidate, resolveGenerationPath } =
     await import('../dist/ingest/generation-routes.js');
   const privateRunner = argv.includes('--runner-private-state');
   let runnerTemp;
@@ -112,7 +112,8 @@ async function main(argv) {
   if (runnerTemp) {
     const { assertOperatorInternalRoot } = await import('../dist/lib/operator-internal-root.js');
     for (const dir of [root, internalRoot, join(runnerTemp, 'dashboard-route-work')]) {
-      const canonical = await assertOperatorInternalRoot(dir, 'runner state');
+      const canonical = await resolveGenerationPath(runnerTemp, relative(runnerTemp, dir));
+      await assertOperatorInternalRoot(canonical, 'runner state');
       if (
         canonical !== dir ||
         canonical === scriptRoot ||

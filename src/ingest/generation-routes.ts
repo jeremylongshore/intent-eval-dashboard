@@ -62,7 +62,8 @@ export function ownsGeneratedRoute(root: RouteRoot, path: string): boolean {
         (path.startsWith('internal/') && resultRoute.test(path.slice('internal/'.length))) ||
         path === GENERATION_MARKER;
 }
-async function safePath(root: string, path: string): Promise<string> {
+/** Resolve a path under a generation root, refusing symlink ancestors. */
+export async function resolveGenerationPath(root: string, path: string): Promise<string> {
   const base = resolve(root);
   if (
     path.startsWith('/') ||
@@ -85,7 +86,7 @@ async function safePath(root: string, path: string): Promise<string> {
   return target;
 }
 async function validateDestination(root: string, path: string): Promise<void> {
-  const target = await safePath(root, path);
+  const target = await resolveGenerationPath(root, path);
   let current = target;
   while (current !== dirname(current)) {
     try {
@@ -117,12 +118,12 @@ async function validateRoots(
     !outside(internalRoot, candidate)
   )
     throw new Error('candidate and served roots must be disjoint');
-  for (const root of [candidate, publicRoot, internalRoot]) await safePath(root, '');
+  for (const root of [candidate, publicRoot, internalRoot]) await resolveGenerationPath(root, '');
 }
 async function inventory(root: string, kind: RouteRoot): Promise<Candidate['files']> {
   const files: Candidate['files'] = [];
   async function visit(path: string): Promise<void> {
-    const absolute = await safePath(root, path);
+    const absolute = await resolveGenerationPath(root, path);
     let stat;
     try {
       stat = await lstat(absolute);
@@ -191,7 +192,7 @@ export async function prepareGenerationCandidate(options: {
   uniqueFiles(receipt.files);
   await mkdir(options.candidate, { recursive: false, mode: 0o700 });
   for (const file of files) {
-    const target = await safePath(options.candidate, `${file.root}/${file.path}`);
+    const target = await resolveGenerationPath(options.candidate, `${file.root}/${file.path}`);
     await mkdir(dirname(target), { recursive: true, mode: 0o700 });
     await writeFile(target, file.html, { flag: 'wx', mode: 0o600 });
   }
@@ -220,7 +221,9 @@ export async function applyGenerationCandidate(options: {
     throw new Error('backup overlaps candidate');
   const receipt = receiptSchema.parse(
     JSON.parse(
-      (await readRegular(await safePath(options.candidate, 'candidate.json'))).toString('utf8'),
+      (
+        await readRegular(await resolveGenerationPath(options.candidate, 'candidate.json'))
+      ).toString('utf8'),
     ),
   );
   generationSelector(receipt);
@@ -245,7 +248,9 @@ export async function applyGenerationCandidate(options: {
     throw new Error('served routes changed since preparation');
   const contents = new Map<string, Buffer>();
   for (const file of receipt.files) {
-    const bytes = await readRegular(await safePath(options.candidate, `${file.root}/${file.path}`));
+    const bytes = await readRegular(
+      await resolveGenerationPath(options.candidate, `${file.root}/${file.path}`),
+    );
     if (digest(bytes) !== file.sha256) throw new Error('candidate file digest mismatch');
     contents.set(`${file.root}/${file.path}`, bytes);
   }
@@ -270,19 +275,23 @@ export async function applyGenerationCandidate(options: {
   for (const file of receipt.files) await validateDestination(roots[file.root], file.path);
   await mkdir(options.backup, { recursive: false, mode: 0o700 });
   for (const file of receipt.prior) {
-    const target = await safePath(options.backup, `${file.root}/${file.path}`);
+    const target = await resolveGenerationPath(options.backup, `${file.root}/${file.path}`);
     await mkdir(dirname(target), { recursive: true, mode: 0o700 });
-    await writeFile(target, await readRegular(await safePath(roots[file.root], file.path)), {
-      flag: 'wx',
-      mode: 0o600,
-    });
+    await writeFile(
+      target,
+      await readRegular(await resolveGenerationPath(roots[file.root], file.path)),
+      {
+        flag: 'wx',
+        mode: 0o600,
+      },
+    );
   }
   // Invalidate both prior markers BEFORE touching routes. Failure never restores old trust.
   // An incomplete checkout must not be published; backups are for investigation only.
   for (const root of ['public', 'internal'] as const) {
     await mkdir(roots[root], { recursive: true });
     await writeFile(
-      await safePath(roots[root], GENERATION_MARKER),
+      await resolveGenerationPath(roots[root], GENERATION_MARKER),
       JSON.stringify({
         schema: 'dashboard-artifact-generation/v1',
         state: 'application-in-progress',
@@ -290,15 +299,15 @@ export async function applyGenerationCandidate(options: {
     );
   }
   for (const file of receipt.files.filter((file) => file.path !== GENERATION_MARKER)) {
-    const target = await safePath(roots[file.root], file.path);
+    const target = await resolveGenerationPath(roots[file.root], file.path);
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, contents.get(`${file.root}/${file.path}`)!);
   }
   for (const file of receipt.prior) {
     if (!contents.has(`${file.root}/${file.path}`))
-      await unlink(await safePath(roots[file.root], file.path));
+      await unlink(await resolveGenerationPath(roots[file.root], file.path));
   }
   for (const root of ['public', 'internal'] as const) {
-    await writeFile(await safePath(roots[root], GENERATION_MARKER), expectedMarker);
+    await writeFile(await resolveGenerationPath(roots[root], GENERATION_MARKER), expectedMarker);
   }
 }

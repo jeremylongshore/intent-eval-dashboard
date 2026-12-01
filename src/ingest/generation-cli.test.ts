@@ -145,6 +145,10 @@ describe('default migration CLI and explicit local preparation', () => {
       const env = { RUNNER_TEMP: runner };
       expect(cli(opts, { RUNNER_TEMP: root }).stderr).toContain('outside the public Git checkout');
       expect(cli([...opts, '--internal', root], env).stderr).toContain('owns its state paths');
+      const redirected = join(runner, 'dashboard-state');
+      await symlink(join(root, '.git'), redirected);
+      expect(cli(opts, env).stderr).toContain('symlink in generated path');
+      await rm(redirected);
       const result = cli(opts, env);
       expect(result.status, result.stderr).toBe(0);
       const selector = cli(['--print-generation']).stdout.trim();
