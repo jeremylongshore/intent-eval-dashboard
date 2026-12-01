@@ -106,6 +106,17 @@ describe('plain-language public journey', () => {
     expect(read('site/start/index.html')).toContain('not a file-upload service');
   });
 
+  it('identifies the render schema as staging and points to its independent verification prerequisite', () => {
+    const page = read('site-evals/dashboard-render/v1/index.html');
+    expect(page).toContain('sigstore_staging');
+    expect(page).toContain('DR-035');
+    expect(page).toContain('independent verifier');
+    expect(page).toContain('HTML bytes');
+    expect(page).not.toMatch(
+      /production Rekor transparency log|cosign verify-blob|Live, verifiable examples/,
+    );
+  });
+
   it('keeps registry maturity separate from test outcomes', () => {
     const registry = read('site-evals/index.html');
     expect(registry).toContain('not whether a system passed its tests');
