@@ -2,6 +2,6 @@
   "schema": "dashboard-artifact-generation/v1",
   "policyGeneration": "public-sigstore-auth-v1",
   "configurationDigest": "9b4604e6eee6002dfcd698b9eb5a651ef6473796ed4aaf3ce87635c67e296646",
-  "sourceRevision": "893f268857466992676668f33223954aedaaf7bb",
+  "sourceRevision": "270debcbc57f27e490f3cf4003312eaa1ee37873",
   "state": "prepared-artifact"
 }
