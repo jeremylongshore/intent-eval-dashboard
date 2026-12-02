@@ -70,11 +70,11 @@
         Check the commands available in your installed version.</dd>
       <dt>Agent loops and workflows: custom runners</dt>
       <dd>A runner connects the test to the environment where your agent works.
-        It must record relevant actions, outputs and failures. The generic runner and separate grading commands
-        are implemented in <a href="https://github.com/jeremylongshore/j-rig-skill-binary-eval/pull/248">runner</a>
-        and <a href="https://github.com/jeremylongshore/j-rig-skill-binary-eval/pull/249">grader</a> draft PRs,
-        pending integration and release. They are not part of the default released quickstart.
-        <a href="https://intentsolutions.io/contact/?door=outcome">Discuss a workflow evaluation</a> before assuming a runtime is supported.</dd>
+        In the published <code>@intentsolutions/jrig-cli@0.5.1</code> package,
+        <code>j-rig run</code> captures a task’s output, exit status and timing.
+        <code>j-rig grade</code> applies a named grader to the saved run. See the
+        <a href="https://github.com/jeremylongshore/j-rig-skill-binary-eval/blob/db86f69764b54d1a1837fdbcac164bdb8aa01831/README.md#generic-taskconfig-runs-active-evaluation-platform-evolution">runner and grader instructions</a>.
+        Check your installed CLI’s help before choosing a setup for a workflow evaluation.</dd>
       <dt>Engineering and release checks</dt>
       <dd><a href="https://github.com/jeremylongshore/intent-audit-harness">Audit Harness</a> runs deterministic checks.
         <a href="https://github.com/jeremylongshore/intent-rollout-gate">Rollout Gate</a> applies a declared release policy to supplied results.
