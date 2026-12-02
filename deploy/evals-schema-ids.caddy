@@ -1,0 +1,5 @@
+# Import only within evals.intentsolutions.io. Pin the released Core package.
+redir /dashboard-render/v1.schema.json https://cdn.jsdelivr.net/npm/@intentsolutions/core@0.12.1/schemas/v1/dashboard-render.schema.json 307
+redir /gate-result/v1.schema.json https://cdn.jsdelivr.net/npm/@intentsolutions/core@0.12.1/schemas/v1/gate-result.schema.json 307
+redir /retraction/v1.schema.json https://cdn.jsdelivr.net/npm/@intentsolutions/core@0.12.1/schemas/v1/retraction.schema.json 307
+redir /skill-refiner-pass/v1.schema.json https://cdn.jsdelivr.net/npm/@intentsolutions/core@0.12.1/schemas/v1/skill-refiner-pass.schema.json 307
