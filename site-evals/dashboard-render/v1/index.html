@@ -162,16 +162,16 @@
       <p>Planned Phase-2 emission by the labs dashboard's regenerate pipeline.</p>
       <h2>Machine-readable definition</h2>
       <p>
-        The canonical JSON Schema (plus matching Zod and Pydantic validators) is version-pinned in
-        the contracts kernel:
+        Read the
         <a
-          href="https://github.com/jeremylongshore/intent-eval-core/blob/main/schemas/v1/dashboard-render.schema.json"
-          >schemas/v1/dashboard-render.schema.json</a
-        >. The kernel package is
-        <a href="https://www.npmjs.com/package/@intentsolutions/core"
-          ><code>@intentsolutions/core</code></a
+          href="https://raw.githubusercontent.com/jeremylongshore/intent-eval-core/72c68ef2d491cc8b9bc512b77e71ee7123506e4c/schemas/v1/dashboard-render.schema.json"
+          >dashboard-render predicate body schema (JSON)</a
         >
-        on npm.
+        from Core 0.12.1. The release also includes its
+        <a
+          href="https://raw.githubusercontent.com/jeremylongshore/intent-eval-core/72c68ef2d491cc8b9bc512b77e71ee7123506e4c/schemas/v1/_common.schema.json"
+          >shared schema definitions (JSON)</a
+        >.
       </p>
       <h2>Verification status</h2>
       <p>
@@ -179,7 +179,7 @@
         requires an independent verifier that can reproduce the HTML bytes from the same signed
         input bundles and compare their SHA-256 digest with the attested digest.
         <a
-          href="https://github.com/jeremylongshore/intent-eval-core/blob/b78998d65eb23f0fd9ba3cef4061329f9dfe6c69/schemas/v1/index.json"
+          href="https://raw.githubusercontent.com/jeremylongshore/intent-eval-core/72c68ef2d491cc8b9bc512b77e71ee7123506e4c/schemas/v1/index.json"
           >Kernel registry</a
         >
         ·
