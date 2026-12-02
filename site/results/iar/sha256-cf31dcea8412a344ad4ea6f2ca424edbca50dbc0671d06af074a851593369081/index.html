@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bundle sha256:970647865549fa0f9838dd5252095ab5b71c8dd3ccd1d875b15dd29df58aa896 — Intent Eval Platform</title>
-    <meta name="description" content="Verified gate-result rows for content-addressed bundle sha256:970647865549fa0f9838dd5252095ab5b71c8dd3ccd1d875b15dd29df58aa896.">
+    <title>Bundle sha256:cf31dcea8412a344ad4ea6f2ca424edbca50dbc0671d06af074a851593369081 — Intent Eval Platform</title>
+    <meta name="description" content="Verified gate-result rows for content-addressed bundle sha256:cf31dcea8412a344ad4ea6f2ca424edbca50dbc0671d06af074a851593369081.">
     <meta name="robots" content="index, follow">
-    <link rel="canonical" href="https://labs.intentsolutions.io/results/iec/sha256-970647865549fa0f9838dd5252095ab5b71c8dd3ccd1d875b15dd29df58aa896/">
+    <link rel="canonical" href="https://labs.intentsolutions.io/results/iar/sha256-cf31dcea8412a344ad4ea6f2ca424edbca50dbc0671d06af074a851593369081/">
     <link rel="stylesheet" href="/style.css">
 
-    <meta property="og:title" content="Bundle sha256:970647865549fa0f9838dd5252095ab5b71c8dd3ccd1d875b15dd29df58aa896 — Intent Eval Platform">
-    <meta property="og:description" content="Verified gate-result rows for content-addressed bundle sha256:970647865549fa0f9838dd5252095ab5b71c8dd3ccd1d875b15dd29df58aa896.">
-    <meta property="og:url" content="https://labs.intentsolutions.io/results/iec/sha256-970647865549fa0f9838dd5252095ab5b71c8dd3ccd1d875b15dd29df58aa896/">
+    <meta property="og:title" content="Bundle sha256:cf31dcea8412a344ad4ea6f2ca424edbca50dbc0671d06af074a851593369081 — Intent Eval Platform">
+    <meta property="og:description" content="Verified gate-result rows for content-addressed bundle sha256:cf31dcea8412a344ad4ea6f2ca424edbca50dbc0671d06af074a851593369081.">
+    <meta property="og:url" content="https://labs.intentsolutions.io/results/iar/sha256-cf31dcea8412a344ad4ea6f2ca424edbca50dbc0671d06af074a851593369081/">
     <meta property="og:type" content="website">
 
     <meta name="iep-source-repo" content="github.com/jeremylongshore/intent-eval-dashboard">
@@ -53,12 +53,12 @@
 </aside>
 </header>
     <main>
-        <p><a href="/results/iec/">← iec results</a></p>
+        <p><a href="/results/iar/">← iar results</a></p>
         <h1>Bundle</h1>
         <div class="meta-block">
             <dl>
-                <dt>repo</dt><dd><code>iec</code></dd>
-                <dt>content key</dt><dd><code>sha256:970647865549fa0f9838dd5252095ab5b71c8dd3ccd1d875b15dd29df58aa896</code></dd>
+                <dt>repo</dt><dd><code>iar</code></dd>
+                <dt>content key</dt><dd><code>sha256:cf31dcea8412a344ad4ea6f2ca424edbca50dbc0671d06af074a851593369081</code></dd>
             </dl>
             <p style="margin-top:0.75rem;margin-bottom:0;">This deep link is addressed by the bundle's content hash, not a git SHA — it survives an upstream force-push or branch deletion.</p>
         </div>
@@ -80,21 +80,24 @@
             </thead>
             <tbody>
                 <tr>
-                    <td><a href="/results/iec/sha256-970647865549fa0f9838dd5252095ab5b71c8dd3ccd1d875b15dd29df58aa896/"><code>architecture</code></a></td>
+                    <td><a href="/results/iar/sha256-cf31dcea8412a344ad4ea6f2ca424edbca50dbc0671d06af074a851593369081/"><code>reproducible-dist</code></a></td>
                     <td><span class="badge badge--result-pass">pass</span></td>
                     <td><code>https://evals.intentsolutions.io/gate-result/v1</code></td>
-                    <td><time datetime="2026-12-01T05:45:41.803Z">2026-12-01T05:45:41.803Z</time></td>
-                    <td><time datetime="2026-12-01T05:45:41.803Z">2026-12-01T05:45:41.803Z</time></td>
-                    <td><a href="https://rekor.sigstore.dev/api/v1/log/entries?logIndex=4196955739"><code>4196955739</code></a></td>
-                    <td><time datetime="2026-12-02T02:31:27.908Z">2026-12-02T02:31:27.908Z</time></td>
+                    <td><time datetime="2026-12-02T06:26:36.599Z">2026-12-02T06:26:36.599Z</time></td>
+                    <td><time datetime="2026-12-02T06:26:36.599Z">2026-12-02T06:26:36.599Z</time></td>
+                    <td><a href="https://rekor.sigstore.dev/api/v1/log/entries?logIndex=4209809258"><code>4209809258</code></a></td>
+                    <td><time datetime="2026-12-02T06:32:51.143Z">2026-12-02T06:32:51.143Z</time></td>
                 </tr>
             </tbody>
         </table></div>
         <h2>Why</h2>
         <p>The reasons below are copied from the signed result, in the order the evaluator wrote them.</p>
             <section class="row-detail">
-                <h3><code>architecture</code> <span class="badge badge--result-pass">pass</span></h3>
-                <p>Eval definition: <code>sha256:2eb7103e4511e5a6c44b4e6832ad50cb6b5620ecb54ea821c778fc7b837ce79f:tests/TESTING.md</code></p>
+                <h3><code>reproducible-dist</code> <span class="badge badge--result-pass">pass</span></h3>
+                <p>Eval definition: <code>sha256:36b60b3f7a3f665167201f44bbb7ded5a2198ff694a975e5268163f8758d6f26:.harness-hash</code></p>
+                <ul>
+                    <li>committed dist/index.js is byte-reproducible from src/</li>
+                </ul>
             </section>
     </main>
 <footer class="site-footer"><div class="site-footer__inner">
