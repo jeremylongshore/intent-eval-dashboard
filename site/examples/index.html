@@ -66,13 +66,11 @@
       <a href="/eval-sets/iep-self-eval-dogfood/">Read both results and the evidence</a>
     </section>
     <section class="example-story">
-      <h2>Does an improvement loop help?</h2>
-      <p>We compared a single rewrite prompt with a loop that proposes an edit, checks it and keeps it only if it improves the score.
-        Both approaches worked on the same set of 60 skill headers.</p>
-      <p><strong>The result:</strong> the checked loop performed better than the single-prompt approach in this experiment.
-        Its own average improvement was modest.</p>
-      <p><strong>The limit:</strong> only the configuration headers could change. This does not prove that the loop improves whole skills or unrelated agent workflows.</p>
-      <a href="/eval-sets/j-rig-bench/phase-a0/">Read the comparison, method and limits</a>
+      <h2>Why we withdrew an evaluation conclusion</h2>
+      <p>We compared a single rewrite with a loop that scored proposed edits to 60 skill headers.
+        The two approaches used different scoring contexts for their starting points. Ten skills in the loop produced no completed edit after API failures.</p>
+      <p>We withdrew the claim that the loop performed better. We need a new experiment with comparable starting scores to answer that question.</p>
+      <a href="/eval-sets/j-rig-bench/phase-a0/">Read the correction and the audit findings</a>
     </section>
     <section class="example-story">
       <h2>What did the release checks cover?</h2>

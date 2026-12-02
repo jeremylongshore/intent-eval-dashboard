@@ -104,6 +104,8 @@ describe('plain-language public journey', () => {
     expect(method).toContain('<code>j-rig run</code>');
     expect(method).toContain('<code>j-rig grade</code>');
     const examples = read('site/examples/index.html');
+    expect(examples).toContain('We withdrew the claim that the loop performed better');
+    expect(examples).toContain('href="/eval-sets/j-rig-bench/phase-a0/"');
     expect(examples).toContain('intent-rollout-gate/releases/tag/v1.0.0');
     expect(examples).toContain('intent-eval-core/releases/tag/v0.12.1');
     expect(examples).toContain('href="/evals/"');
