@@ -31,6 +31,7 @@ describe('plain-language public journey', () => {
     }
     expect(front).toContain('href="/start/"');
     expect(front).toContain('href="/examples/"');
+    expect(front).toContain('href="/evals/"');
     expect(front).toContain('Loops and workflows need a custom test setup.');
   });
 
@@ -97,10 +98,17 @@ describe('plain-language public journey', () => {
     }
   });
 
-  it('distinguishes the available tools from pending workflow integration', () => {
+  it('links the documented runner and grader and the release evidence examples', () => {
     const method = read('site/methodology/index.html');
-    expect(method).toContain('248');
-    expect(method).toContain('249');
+    expect(method).toContain('@intentsolutions/jrig-cli@0.5.1');
+    expect(method).toContain('<code>j-rig run</code>');
+    expect(method).toContain('<code>j-rig grade</code>');
+    const examples = read('site/examples/index.html');
+    expect(examples).toContain('We withdrew the claim that the loop performed better');
+    expect(examples).toContain('href="/eval-sets/j-rig-bench/phase-a0/"');
+    expect(examples).toContain('intent-rollout-gate/releases/tag/v1.0.0');
+    expect(examples).toContain('intent-eval-core/releases/tag/v0.12.1');
+    expect(examples).toContain('href="/evals/"');
     expect(method).toContain('opt-in');
     expect(read('site/how-it-works/index.html')).toContain('not an ROI guarantee');
     expect(read('site/start/index.html')).toContain('not a file-upload service');
