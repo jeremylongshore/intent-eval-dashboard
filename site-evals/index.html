@@ -260,8 +260,14 @@
       </section>
       <h2>Versioned result definitions</h2>
       <p>
-        These technical identifiers are for systems that produce or verify evidence. If you only
-        want to understand a result, start in <a href="https://labs.intentsolutions.io/">Labs</a>.
+        The
+        <a
+          href="https://raw.githubusercontent.com/jeremylongshore/intent-eval-core/72c68ef2d491cc8b9bc512b77e71ee7123506e4c/schemas/v1/index.json"
+          >Core 0.12.1 schema index (JSON)</a
+        >
+        lists released predicate and entity schemas. These technical identifiers are for systems
+        that produce or verify evidence. If you only want to understand a result, start in
+        <a href="https://labs.intentsolutions.io/">Labs</a>.
       </p>
       <p>
         <strong>Normative</strong> means the definition is adopted. <strong>Draft</strong> means it
@@ -277,9 +283,9 @@
         <table>
           <thead>
             <tr>
-              <th>Predicate</th>
+              <th>Definition</th>
               <th>Status</th>
-              <th>Asserts</th>
+              <th>Description</th>
             </tr>
           </thead>
           <tbody>
@@ -368,6 +374,15 @@
               <td>
                 A versioned bundle of sacred regression cases a skill must keep passing; a
                 regression on a sacred case blocks release regardless of average improvement.
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <a href="/cost-attribution/v1"><code>cost-attribution/v1</code></a>
+              </td>
+              <td><span class="status status--RESERVED">RESERVED</span></td>
+              <td>
+                Reserved for cost attribution. Core publishes the CostRecord entity separately.
               </td>
             </tr>
             <tr>

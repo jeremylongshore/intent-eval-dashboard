@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>cost-attribution/v1 — evals.intentsolutions.io</title>
+    <link rel="stylesheet" href="/estate-bar/estate-bar.css" />
+    <style>
+      .is-estate-bar {
+        --estate-accent: #f08a4b;
+      }
+      :root {
+        --fg: #1a202c;
+        --muted: #6b7280;
+        --accent: #2c5282;
+        --border: #e2e8f0;
+        --bg: #ffffff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          sans-serif;
+        color: var(--fg);
+        background: var(--bg);
+        line-height: 1.6;
+      }
+      main {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 2rem 1.25rem 4rem;
+      }
+      h1 {
+        font-size: 1.5rem;
+        line-height: 1.3;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin-top: 2rem;
+      }
+      code {
+        background: #f1f5f9;
+        padding: 0.1em 0.35em;
+        border-radius: 4px;
+        font-size: 0.9em;
+      }
+      a {
+        color: var(--accent);
+      }
+      .status {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 0.15em 0.6em;
+        border-radius: 999px;
+        border: 1px solid;
+        margin-left: 0.5rem;
+        vertical-align: middle;
+      }
+      .status--NORMATIVE {
+        background: #dcfce7;
+        color: #14532d;
+        border-color: #86efac;
+      }
+      .status--DRAFT {
+        background: #fef9c3;
+        color: #713f12;
+        border-color: #fde047;
+      }
+      .status--RESERVED {
+        background: #e2e8f0;
+        color: #1e293b;
+        border-color: #94a3b8;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 0.95rem;
+      }
+      td,
+      th {
+        text-align: left;
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      footer {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 1rem 1.25rem 3rem;
+        color: var(--muted);
+        font-size: 0.85rem;
+        border-top: 1px solid var(--border);
+      }
+      .crumb {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-bottom: 1.5rem;
+      }
+    </style>
+    <script
+      defer
+      src="https://analytics.intentsolutions.io/script.js"
+      data-website-id="8faaad49-4e88-4f8e-8a48-88ba194bcfb6"
+      data-domains="evals.intentsolutions.io"
+    ></script>
+    <link rel="stylesheet" href="/assets/intent-partner.css" />
+  </head>
+  <body>
+    <!-- prettier-ignore -->
+    <!-- estate-bar:start v1.1.0 site=evals -->
+    <nav class="is-estate-bar" aria-label="Intent Solutions network">
+      <div class="is-estate-bar__inner">
+        <a href="https://intentsolutions.io/">Intent Solutions</a>
+        <a href="https://intentsolutions.io/projects/">Explore</a>
+        <a href="https://labs.intentsolutions.io/">Labs</a>
+        <a href="https://evals.intentsolutions.io/" aria-current="page">Evals</a>
+        <a href="https://demos.intentsolutions.io/">Demos</a>
+        <a href="https://learn.intentsolutions.io/">Learn</a>
+        <a href="https://oma.intentsolutions.io/">Omarchy</a>
+        <a href="https://tonsofskills.com/">Tons of Skills</a>
+      </div>
+    </nav>
+    <!-- estate-bar:end -->
+    <aside class="intent-partner" aria-label="Intent Solutions partner status" data-intent-partner>
+      <div class="intent-partner__inner">
+        <p class="intent-partner__owner">Built by <strong>Intent Solutions</strong></p>
+        <a
+          class="intent-partner__link"
+          href="https://intentsolutions.io/"
+          aria-label="About Intent Solutions, a Claude Partner Network Select Services Partner"
+        >
+          <img
+            class="intent-partner__image"
+            src="/assets/claude-select-partner.png"
+            alt="Claude Partner Network: Select Services Partner"
+            width="600"
+            height="190"
+            decoding="async"
+          />
+        </a>
+      </div>
+    </aside>
+    <main>
+      <p class="crumb"><a href="/">evals.intentsolutions.io</a> / cost-attribution / v1</p>
+      <h1><code>cost-attribution/v1</code><span class="status status--RESERVED">RESERVED</span></h1>
+      <p>
+        <strong>Predicate URI:</strong>
+        <code>https://evals.intentsolutions.io/cost-attribution/v1</code>
+      </p>
+      <h2>Purpose of the reserved identifier</h2>
+      <p>The kernel reserves this identifier for cost attribution.</p>
+      <h2>Where it is used</h2>
+      <p>
+        Core 0.12.1 provides a
+        <a
+          href="https://raw.githubusercontent.com/jeremylongshore/intent-eval-core/72c68ef2d491cc8b9bc512b77e71ee7123506e4c/schemas/v1/cost-record.schema.json"
+          >CostRecord entity schema (JSON)</a
+        >
+        for recording usage costs. The reserved predicate has no published body schema.
+      </p>
+      <h2>Machine-readable definition</h2>
+      <p>
+        Core 0.12.1
+        <a
+          href="https://github.com/jeremylongshore/intent-eval-core/blob/72c68ef2d491cc8b9bc512b77e71ee7123506e4c/src/predicates/gate-result-v1.ts"
+          >reserves this URI</a
+        >. It publishes no JSON Schema for this predicate body.
+      </p>
+      <h2>Verification status</h2>
+      <p>
+        This reservation defines an identifier. A signing and verification procedure requires a
+        published predicate contract.
+      </p>
+    </main>
+    <footer>
+      <p>
+        Predicate URIs are identifiers bound to this host by the contracts kernel (<a
+          href="https://github.com/jeremylongshore/intent-eval-core"
+          >@intentsolutions/core</a
+        >) under an ISEDC council binding: they live here and only here — never at labs.*. This host
+        serves the human-readable definition each URI identifies; the machine-readable schemas live
+        version-pinned in the kernel. Results live at
+        <a href="https://labs.intentsolutions.io/">labs.intentsolutions.io</a>. Best-effort,
+        single-operator service.
+      </p>
+    </footer>
+  </body>
+</html>

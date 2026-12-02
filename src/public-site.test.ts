@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { PREDICATE_URIS } from '@intentsolutions/core';
 import { describe, expect, it } from 'vitest';
 import { SITE_HEADER } from './results/render-html.js';
 
@@ -123,6 +124,24 @@ describe('plain-language public journey', () => {
     expect(page).not.toMatch(
       /production Rekor transparency log|cosign verify-blob|Live, verifiable examples/,
     );
+  });
+
+  it('lists each Core predicate identifier in the registry and sitemap', () => {
+    const registry = read('site-evals/index.html');
+    const sitemap = read('site-evals/sitemap.xml');
+    for (const uri of Object.values(PREDICATE_URIS)) {
+      const { pathname } = new URL(uri);
+      expect(registry).toContain(`href="${pathname}"`);
+      expect(sitemap).toContain(`<loc>${uri}</loc>`);
+      expect(read(`site-evals${pathname}/index.html`)).toContain(uri);
+    }
+  });
+
+  it('distinguishes a reserved cost predicate from its released entity schema', () => {
+    const page = read('site-evals/cost-attribution/v1/index.html');
+    expect(page).toContain('status--RESERVED');
+    expect(page).toMatch(/intent-eval-core\/[a-f0-9]{40}\/schemas\/v1\/cost-record\.schema\.json/);
+    expect(page).not.toContain('cost-attribution.schema.json');
   });
 
   it('keeps registry maturity separate from test outcomes', () => {
