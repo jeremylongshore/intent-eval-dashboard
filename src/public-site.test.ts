@@ -100,7 +100,7 @@ describe('plain-language public journey', () => {
 
   it('links the documented runner and grader and the release evidence examples', () => {
     const method = read('site/methodology/index.html');
-    expect(method).toContain('@intentsolutions/jrig-cli/v/0.5.1');
+    expect(method).toContain('@intentsolutions/jrig-cli@0.5.1');
     expect(method).toContain('<code>j-rig run</code>');
     expect(method).toContain('<code>j-rig grade</code>');
     const examples = read('site/examples/index.html');
