@@ -17,6 +17,24 @@ results browser. Architecture is locked by DR-035 (ISEDC Session 8, ratified
 
 ### Added
 
+- Activated verified result generation on the public site. Current rows use
+  verified producer inputs and include signed rollout reasons. Signed
+  withdrawals return HTTP 410; historical routes without verified evidence
+  return HTTP 404. Regeneration retains private operator state separately from
+  the public output.
+  [Verified generation](https://github.com/jeremylongshore/intent-eval-dashboard/pull/121) ·
+  [Route handling](https://github.com/jeremylongshore/intent-eval-dashboard/pull/119) ·
+  [Operator state](https://github.com/jeremylongshore/intent-eval-dashboard/pull/120)
+- Added a public verifier that regenerates result HTML from signed producer
+  inputs and compares bytes. The replay establishes reproducibility. Producer signatures authenticate the inputs.
+  [HTML replay](https://github.com/jeremylongshore/intent-eval-dashboard/pull/123)
+- The deployed Evals registry links to the Core 0.12.1 schema index and serves
+  four released schema identifiers. Labs and Evals also link to the
+  release-decision comparison on synthetic, precomputed signed evidence.
+  [Registry](https://github.com/jeremylongshore/intent-eval-dashboard/pull/127) ·
+  [Schema routes](https://github.com/jeremylongshore/intent-eval-dashboard/pull/128) ·
+  [Benchmark links](https://github.com/jeremylongshore/intent-eval-dashboard/pull/129)
+
 - Add an opt-in configured private GitHub evidence collector with repository-bound
   credentials, bounded downloads, isolated private output and shared strict
   signature/proof verification. Real enrollment and authenticated deployment
