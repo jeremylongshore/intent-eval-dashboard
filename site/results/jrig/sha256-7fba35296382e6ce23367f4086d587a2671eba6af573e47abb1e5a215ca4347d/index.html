@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Bundle sha256:6acf661c95fdcd0bf09236d8758d447f3b3102461c84a48d654b5296c6b913de — Intent Eval Platform</title>
-    <meta name="description" content="Verified gate-result rows for content-addressed bundle sha256:6acf661c95fdcd0bf09236d8758d447f3b3102461c84a48d654b5296c6b913de.">
+    <title>Bundle sha256:7fba35296382e6ce23367f4086d587a2671eba6af573e47abb1e5a215ca4347d — Intent Eval Platform</title>
+    <meta name="description" content="Verified gate-result rows for content-addressed bundle sha256:7fba35296382e6ce23367f4086d587a2671eba6af573e47abb1e5a215ca4347d.">
     <meta name="robots" content="index, follow">
-    <link rel="canonical" href="https://labs.intentsolutions.io/results/jrig/sha256-6acf661c95fdcd0bf09236d8758d447f3b3102461c84a48d654b5296c6b913de/">
+    <link rel="canonical" href="https://labs.intentsolutions.io/results/jrig/sha256-7fba35296382e6ce23367f4086d587a2671eba6af573e47abb1e5a215ca4347d/">
     <link rel="stylesheet" href="/style.css">
 
-    <meta property="og:title" content="Bundle sha256:6acf661c95fdcd0bf09236d8758d447f3b3102461c84a48d654b5296c6b913de — Intent Eval Platform">
-    <meta property="og:description" content="Verified gate-result rows for content-addressed bundle sha256:6acf661c95fdcd0bf09236d8758d447f3b3102461c84a48d654b5296c6b913de.">
-    <meta property="og:url" content="https://labs.intentsolutions.io/results/jrig/sha256-6acf661c95fdcd0bf09236d8758d447f3b3102461c84a48d654b5296c6b913de/">
+    <meta property="og:title" content="Bundle sha256:7fba35296382e6ce23367f4086d587a2671eba6af573e47abb1e5a215ca4347d — Intent Eval Platform">
+    <meta property="og:description" content="Verified gate-result rows for content-addressed bundle sha256:7fba35296382e6ce23367f4086d587a2671eba6af573e47abb1e5a215ca4347d.">
+    <meta property="og:url" content="https://labs.intentsolutions.io/results/jrig/sha256-7fba35296382e6ce23367f4086d587a2671eba6af573e47abb1e5a215ca4347d/">
     <meta property="og:type" content="website">
 
     <meta name="iep-source-repo" content="github.com/jeremylongshore/intent-eval-dashboard">
@@ -58,13 +58,13 @@
         <div class="meta-block">
             <dl>
                 <dt>repo</dt><dd><code>jrig</code></dd>
-                <dt>content key</dt><dd><code>sha256:6acf661c95fdcd0bf09236d8758d447f3b3102461c84a48d654b5296c6b913de</code></dd>
+                <dt>content key</dt><dd><code>sha256:7fba35296382e6ce23367f4086d587a2671eba6af573e47abb1e5a215ca4347d</code></dd>
             </dl>
             <p style="margin-top:0.75rem;margin-bottom:0;">This deep link is addressed by the bundle's content hash, not a git SHA — it survives an upstream force-push or branch deletion.</p>
         </div>
         <p class="predicate-note">Decision counts are shown <em>per predicate URI</em> only. We never composite a pass-rate across heterogeneous predicates — that is metric laundering.</p>
         <ul class="predicate-breakdown">
-            <li><code>https://evals.intentsolutions.io/gate-result/v1</code> — error: 1</li>
+            <li><code>https://evals.intentsolutions.io/gate-result/v1</code> — fail: 1</li>
         </ul>
         <div class="table-scroll" role="region" aria-label="Detailed test results" tabindex="0"><table class="results-table">
             <thead>
@@ -80,24 +80,27 @@
             </thead>
             <tbody>
                 <tr>
-                    <td><a href="/results/jrig/sha256-6acf661c95fdcd0bf09236d8758d447f3b3102461c84a48d654b5296c6b913de/"><code>sentry-data-handling</code></a></td>
-                    <td><span class="badge badge--result-error">error</span></td>
+                    <td><a href="/results/jrig/sha256-7fba35296382e6ce23367f4086d587a2671eba6af573e47abb1e5a215ca4347d/"><code>databricks-uc-migration-pilot</code></a></td>
+                    <td><span class="badge badge--result-fail">fail</span></td>
                     <td><code>https://evals.intentsolutions.io/gate-result/v1</code></td>
-                    <td><time datetime="2026-12-06T04:45:46.532Z">2026-12-06T04:45:46.532Z</time></td>
-                    <td><time datetime="2026-12-06T04:45:46.532Z">2026-12-06T04:45:46.532Z</time></td>
-                    <td><a href="https://rekor.sigstore.dev/api/v1/log/entries?logIndex=4274970757"><code>4274970757</code></a></td>
-                    <td><time datetime="2026-12-07T02:28:44.212Z">2026-12-07T02:28:44.212Z</time></td>
+                    <td><time datetime="2026-12-07T04:54:25.851Z">2026-12-07T04:54:25.851Z</time></td>
+                    <td><time datetime="2026-12-07T04:54:25.851Z">2026-12-07T04:54:25.851Z</time></td>
+                    <td><a href="https://rekor.sigstore.dev/api/v1/log/entries?logIndex=4285613581"><code>4285613581</code></a></td>
+                    <td><time datetime="2026-12-07T06:23:51.187Z">2026-12-07T06:23:51.187Z</time></td>
                 </tr>
             </tbody>
         </table></div>
         <h2>Why</h2>
         <p>The reasons below are copied from the signed result, in the order the evaluator wrote them.</p>
             <section class="row-detail">
-                <h3><code>sentry-data-handling</code> <span class="badge badge--result-error">error</span></h3>
-                <p>Eval definition: <a href="https://github.com/jeremylongshore/tons-of-skills-marketplace/blob/a9dd5c02a3793412ed35525efd460b399554be13/plugins/saas-packs/sentry-pack/skills/sentry-data-handling/eval-spec.yaml">eval spec</a></p>
+                <h3><code>databricks-uc-migration-pilot</code> <span class="badge badge--result-fail">fail</span></h3>
+                <p>Eval definition: <a href="https://github.com/jeremylongshore/tons-of-skills-marketplace/blob/a9dd5c02a3793412ed35525efd460b399554be13/plugins/saas-packs/databricks-pack/skills/databricks-uc-migration-pilot/eval-spec.yaml">eval spec</a></p>
                 <ul>
-                    <li>provider_failure/execution [minimax output_token_limit]: execution provider failed on 1 of 8 test case(s); the evaluation is incomplete: functional execution returned empty output truncated at max_tokens (finish_reason=length) for model &#39;MiniMax-M3&#39;: the token budget was exhausted before any content was emitted.</li>
-                    <li>nightly eval did not complete for sentry-data-handling (see sentry-data-handling.error.log in the run)</li>
+                    <li>11/12 criteria passed on MiniMax-M3 (provider: minimax)</li>
+                    <li>1 blocker criterion evaluation(s) failed</li>
+                    <li>thresholds did not pass</li>
+                    <li>regression comparison was not run</li>
+                    <li>rollout decision is block</li>
                 </ul>
             </section>
     </main>
