@@ -46,13 +46,13 @@ Full catalog: DR-035 § 8.
 
 `@intentsolutions/core` is the canonical contracts kernel. This repo consumes it as a published kernel consumer — exactly like any external integrator would. **Do not vendor types, schemas, or validators in this repo** — always import from `@intentsolutions/core`. Demonstrates the eat-our-own-ecosystem principle (Blueprint A § 1.2 principle 10).
 
-## Tech stack (v0.1.0)
+## Tech stack
 
 - **Site format:** Single-file HTML per page, Claude-generated self-contained HTML with one shared `/style.css`. Zero build step; deploy is rsync of `.html` files. Plays to Claude's documented single-file HTML strength. Outsiders can `curl` + `view-source` and get the entire page inspectable (Gregg + CISO "no JS framework hidden complexity" framing). Acting-head decision 2026-05-30.
 - **Astro adopted at Phase 2** when interactive surfaces arrive (results browser puxu.6 + freshness strip puxu.7)
-- **Package manager:** pnpm (for `@intentsolutions/audit-harness` dev dep only at v0.1.0; no Astro deps yet)
+- **Package manager:** pnpm. Runtime deps are `@intentsolutions/core`, the sigstore verify libraries and zod; they power the TypeScript ingest, verify and render code in `src/`. There are still no Astro deps.
 - **Node:** 20+ LTS (for harness; not required to serve HTML)
-- **Deploy:** GitHub Actions → Tailscale OIDC → force-command SSH → rsync of static HTML → Caddy reload (NOT restart). NO build step at v0.1.0
+- **Build vs deploy:** `pnpm run build` (`scripts/build-provenance.mjs`) compiles `src/` with `tsc` into `dist/` and writes a local integrity receipt, `dist/.build-provenance.json`. The generators then render HTML into `site/`. `regenerate.yml` does this daily and commits the changed `site/`. Deploy itself has no build step: GitHub Actions → Tailscale OIDC → force-command SSH → rsync of the committed static HTML → Caddy reload (NOT restart).
 - **VPS:** Contabo `intentsolutions` (167.86.106.29), Caddy block `labs.intentsolutions.io`
 - **DNS:** Porkbun A + CAA (LE-only) + DNSSEC (zone-level inherited)
 - **TUI (v0.2.0+ reservation):** Go, `cmd/labs-tui/` — NOT implemented at v0.1.0; directory + module path reserved per A3 ratified deferral
@@ -103,7 +103,7 @@ On failure → ingest worker crashes with structured reason; supervisor marks `l
 
 `tests/TESTING.md` is the per-repo testing-policy doc. CI references in-repo harness commands — never `~/.claude/` paths.
 
-**Full pre-commit gate chain:** `pnpm run check` runs `format:check` → `lint` → `typecheck` → `test` → `build` → all generators (`generate:results` + `generate:skills` + `generate:status` + `generate:internal` + `generate:internal-testing` + `generate:retractions`) → `lint:c3` + `lint:c3:internal` + `lint:uptime` + `lint:arm-symmetry`. Run it before every commit.
+**Full pre-commit gate chain:** `pnpm run check` runs `node --test scripts/test-public-render-replay.mjs` → `format:check` → `lint` → `typecheck` → `build` → `test` → all generators (`generate:results` + `generate:skills` + `generate:status` + `generate:internal` + `generate:internal-testing` + `generate:retractions` + `generate:navigation` + `generate:analytics`) → `lint:c3` + `lint:c3:internal` + `lint:uptime` + `lint:arm-symmetry`. Run it before every commit.
 
 - `pnpm run lint:arm-symmetry` — symmetric-render structural-diff gate over `site/eval-sets/j-rig-bench` (`scripts/lint-arm-symmetry.ts`, backed by `src/results/arm-symmetry-scan.ts`; enforces the "no asymmetric Phase A.0 render" hard refusal). REQUIRED in `deploy.yml` (run directly, plus a self-check against the synthetic asymmetric fixture).
 - `pnpm run generate:internal-testing` — the internal teaching-dashboard lane (§ above).
@@ -237,52 +237,24 @@ The **minimal alerting layer.** Deliberately tiny: the only thing worth waking a
 
 **Human-gated VPS seam (NOT in this repo's automation):** the REAL ntfy push (HTTP POST to the tailnet ntfy `http://intentsolutions:8080`) and the cron that runs `check:liveness` live on the VPS, where a real `NtfyTransport` is injected via `IEP_NTFY_BASE_URL`. Do NOT touch the VPS / ntfy server / cron / Caddy to wire it without explicit human go-ahead — same posture as the publisher rsync seam and the retraction Caddy reload.
 
-## AI code review — BOTH REVIEWERS ARE DARK (do not wait for one)
+## AI code review — none active, CI is the merge gate
 
-**As of 2026-07-22 no AI reviewer runs on this repo.** Verified by surveying the
-last four PRs across all six Intent Eval Platform repos: `gemini-code-assist`
-now posts only a sunset notice, and `greptile` has zero activity anywhere.
+The required CI checks are the only merge gate. Never block a merge waiting for an AI review.
 
-- **Gemini Code Assist** — **SUNSET, permanently.** The consumer version on
-  GitHub has ceased all review activity; the bot says so verbatim on live PRs.
-  `.gemini/config.yaml` + `.gemini/styleguide.md` are retained but INERT. This
-  is a vendor decision — it is not a quota that resets and it is not coming back.
-- **Greptile** (`.greptile/config.json` + `rules.md` + `files.json`) — configured
-  to the platform-unified schema (`strictness: 3`, `commentTypes:
-["logic","syntax"]`, `statusCheck: false`, a universal `no-gate-weakening`
-  rule, plus this repo's scoped invariant rules) but **not observed reviewing
-  any PR**. The config stays so the App works if it is reinstalled; do not treat
-  it as an expected reviewer today.
-
-**Operationally: never block a merge waiting for an AI review.** Check whether
-one arrived, read it if so, and otherwise proceed on CI. The deterministic merge gate is this repo's own CI (the C3 no-aggregate-PASS gate + lint:uptime + audit-harness verify + ingest/deploy gates) plus CodeQL. That was
-always the required gate; it is now the only one. Installing or uninstalling the
-GitHub Apps is an admin (UI) action — the in-repo config here does not do it.
-
-**Replacement (decided 2026-07-22, not yet activated):** stand up the advisory
-lane we already run on the marketplace repo —
-`claude-code-plugins/.github/workflows/minimax-review.yml`. The action is
-[`tarmojussila/minimax-code-review`](https://github.com/tarmojussila/minimax-code-review)
-(the upstream mechanism), consumed via our own fork
-`jeremylongshore/minimax-code-review` **pinned to an immutable SHA** — the right
-supply-chain posture for a small single-maintainer action: we do not auto-track
-upstream. It is fork-safe by construction (`pull_request`, not
-`pull_request_target`, plus a same-repo guard, so a forked PR never receives the
-API key) and kill-switched by repo variable.
-
-**Do not copy CCPI's prompts.** The mechanism is generic; the value is prompts
-grounded in the consuming repo's own invariants — CCPI's three lanes are written
-against its validators and its A-grade bar and would be noise here. For this
-repo the reviewer should be pointed at the DR-035 § 8 hard integrity refusals — no cross-predicate aggregate PASS%, no predicate URIs at `labs.*`, no-data-shown-loudly (never blanked or carried forward), and verify-before-render at ingest.
-
-Activation needs owner secret actions: repo secret `MINIMAX_API_KEY` + repo
-variable `ENABLE_MINIMAX_REVIEW=true` (+ `MINIMAX_MODEL`). Until then this repo
-is CI-only, deliberately.
+- **MiniMax** (`.github/workflows/minimax-review.yml`) is **switched off** by the owner
+  (repo variable `ENABLE_MINIMAX_REVIEW=false`, 2026-12-09). The workflow stays in place.
+  Setting the variable back to `true` re-enables it. When it is on, it posts two sticky
+  advisory comments (**MiniMax Review** and **MiniMax Adversarial Review**). It builds its
+  prompt from the **base branch's** `.greptile/rules.md` + `.greptile/config.json`, so
+  review focus is edited there, never in the workflow.
+- **Greptile**: the `.greptile/` config doubles as MiniMax's rule source. The Greptile
+  App itself is not observed reviewing; read its review if one appears.
+- **Gemini Code Assist** is sunset. `.gemini/` configs are kept but inert.
 
 ## Tactical guidance
 
 - **Partner-name discipline (DR-004 S1Q2):** enforced via CI grep gate. The grep pattern lives in PRIVATE `~/000-projects/CLAUDE.md`; never inline in any file in this repo.
 - **Caddy reload on VPS:** `caddy validate` first, then `systemctl reload caddy` (NEVER `restart`). 24 prod containers depend on the VPS.
-- **DNS:** Porkbun creds at `~/000-projects/braves/.env.sops` → `PORKBUN_API_KEY` + `PORKBUN_SECRET_KEY` (use `scripts/sops-env` wrapper). DO NOT prompt user for DNS — automate.
+- **DNS:** Porkbun creds at `~/000-projects/braves/.env.sops` → `PORKBUN_API_KEY` + `PORKBUN_SECRET_KEY` (decrypt with the braves repo's `scripts/sops-env` wrapper; this repo has none). DO NOT prompt user for DNS — automate.
 - **Bd workflow:** every change tied to a `puxu.N` bead. Update status → work → close with evidence. JSONL throttle mitigation in place via `export.interval=1s` at umbrella workspace.
 - **Doc filing:** IS Standard v4.3 — `NNN-CC-ABCD-<title>-<date>.md` under `000-docs/`.
