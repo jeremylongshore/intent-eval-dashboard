@@ -21,7 +21,11 @@ on:
       - 'tsconfig*.json'
       - 'vitest.config.ts'
       - 'eslint.config.js'
-      - '.github/workflows/ingest-ci.yml'
+      # Every workflow and the manifest are hash-pinned, and harness:verify runs
+      # only in this workflow. Without these two paths a workflow-only change
+      # could merge with a stale pin.
+      - '.github/workflows/**'
+      - '.harness-hash'
   push:
     branches: [main]
     paths:
@@ -37,7 +41,11 @@ on:
       - 'tsconfig*.json'
       - 'vitest.config.ts'
       - 'eslint.config.js'
-      - '.github/workflows/ingest-ci.yml'
+      # Every workflow and the manifest are hash-pinned, and harness:verify runs
+      # only in this workflow. Without these two paths a workflow-only change
+      # could merge with a stale pin.
+      - '.github/workflows/**'
+      - '.harness-hash'
 
 permissions:
   contents: read

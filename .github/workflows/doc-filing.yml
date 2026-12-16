@@ -1,0 +1,26 @@
+name: Doc filing
+
+# Fails a pull request that adds a document breaking the /doc-filing standard.
+# Legacy filenames listed in 000-docs/.filing-baseline.json are frozen as they
+# are; the list only shrinks. The scanner runs from the pinned commit of the
+# platform umbrella, so the code that runs is the code that was reviewed. To
+# take a newer scanner, move both SHAs below to the same umbrella commit.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: doc-filing-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  doc-filing:
+    uses: intent-solutions-io/intent-eval-platform/.github/workflows/doc-filing-reusable.yml@5196b4ab0d59e0f1c10b67786c3b853cf3273e0c
+    with:
+      scanner_ref: 5196b4ab0d59e0f1c10b67786c3b853cf3273e0c
+      repo: intent-eval-dashboard

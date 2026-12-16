@@ -1,0 +1,13 @@
+{
+ "schema": "iep/doc-filing-baseline/v1",
+ "standard": "4.6",
+ "frozen": [
+  "000-docs/001-RR-RUNB-retraction-protocol-4h-slo-runbook-2026-06-04.md",
+  "000-docs/002-DR-RFC-internal-testing-dashboard-design-2026-06-07.md",
+  "000-docs/003-AT-SPEC-j-rig-unified-report-tailnet-surface-2026-08-01.md",
+  "000-docs/004-RR-RUNB-private-evidence-ingestion-2026-11-12.md",
+  "000-docs/005-PP-PLAN-verification-generation-migration-2026-11-12.md",
+  "000-docs/006-RR-RUNB-core-schema-identifier-routes-2026-12-02.md"
+ ],
+ "reused_numbers": []
+}
