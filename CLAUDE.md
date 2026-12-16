@@ -240,15 +240,16 @@ The **minimal alerting layer.** Deliberately tiny: the only thing worth waking a
 ## AI code review — none active, CI is the merge gate
 
 The required CI checks are the only merge gate. Never block a merge waiting for an AI review.
+Merge with `safe-merge jeremylongshore/intent-eval-dashboard <PR>`: it refuses unless every
+required check passed on the exact PR head. Do not call `gh pr merge` directly.
 
-- **MiniMax** (`.github/workflows/minimax-review.yml`) is **switched off** by the owner
-  (repo variable `ENABLE_MINIMAX_REVIEW=false`, 2026-12-09). The workflow stays in place.
-  Setting the variable back to `true` re-enables it. When it is on, it posts two sticky
-  advisory comments (**MiniMax Review** and **MiniMax Adversarial Review**). It builds its
-  prompt from the **base branch's** `.greptile/rules.md` + `.greptile/config.json`, so
-  review focus is edited there, never in the workflow.
-- **Greptile**: the `.greptile/` config doubles as MiniMax's rule source. The Greptile
-  App itself is not observed reviewing; read its review if one appears.
+- **MiniMax** code review is **retired** estate-wide (owner decision D237, 2026-12-10). Its
+  workflow, `.github/workflows/minimax-review.yml`, was deleted from this repo in
+  [#136](https://github.com/jeremylongshore/intent-eval-dashboard/pull/136). No workflow reads
+  the leftover repo variable `ENABLE_MINIMAX_REVIEW` (still `false`). Do not add a MiniMax
+  review lane back, and do not wait for MiniMax comments, without a new owner decision.
+- **Greptile**: the `.greptile/` config is kept. The Greptile App is not observed reviewing;
+  read its review if one appears.
 - **Gemini Code Assist** is sunset. `.gemini/` configs are kept but inert.
 
 ## Tactical guidance
