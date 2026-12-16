@@ -132,6 +132,16 @@ results browser. Architecture is locked by DR-035 (ISEDC Session 8, ratified
 
 ### Changed
 
+- **Read signed evidence with the kernel's reader schemas** — the kernel dependency moves
+  from `@intentsolutions/core` 0.10.0 to 0.13.0. Ingest and render-time re-verification now
+  read `gate-result/v1` bodies and statement payloads with `GateResultV1ReaderSchema` and
+  `EvidenceBundlePayloadReaderSchema`. A row whose producer added a field this kernel does
+  not know is ingested instead of crashing the worker, and that field never reaches a
+  rendered page. Every known field and cross-field invariant is enforced as before.
+  Signature, identity, transparency-log and digest checks are unchanged: digests still cover
+  the producer's bytes. An unknown key on the signed bundle metadata or the statement
+  envelope is still refused.
+
 - **Documented report CLI separator compatibility** (`bd_000-projects-htjt.4.2`, #69) —
   `generate:eval-report` now accepts the literal `--` passed by some pnpm versions,
   while retaining direct invocation compatibility and the public-site refusal.

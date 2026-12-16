@@ -7,21 +7,36 @@
  * producers may still supply exactly one `gateResults` body committed by its
  * own digest. A supplied canonical payload must validate; it never falls back
  * to legacy binding. Both ingest and render-time readers use this boundary.
+ *
+ * The rows here were signed by someone else, so they are read with the kernel's
+ * READER schemas (DR-064 rule (a), FORWARD). A `gate-result/v1` body may carry a
+ * field a later kernel added: every field this kernel knows is validated exactly
+ * as before, including the cross-field invariants, and the unknown field is left
+ * out of the returned `bodies`. Two things do not move:
+ *
+ *   - every digest is computed over the value AS SUPPLIED, unknown fields
+ *     included, never over the parsed copy, so the signed `storage_key` still
+ *     covers each byte the producer emitted;
+ *   - the signed EvidenceBundle metadata and the in-toto statement envelope stay
+ *     closed-world (the kernel ships no reader form for the first and keeps the
+ *     second strict).
  */
 
 import {
-  GateResultV1Schema,
+  GateResultV1ReaderSchema,
   GATE_RESULT_V1_URI,
   type GateResultV1,
 } from '@intentsolutions/core/validators/v1/gate-result-v1';
 import { EvidenceBundleSchema } from '@intentsolutions/core/validators/v1/evidence-bundle';
-import { EvidenceBundlePayloadSchema } from '@intentsolutions/core/validators/v1/evidence-statement';
+import { EvidenceBundlePayloadReaderSchema } from '@intentsolutions/core/validators/v1/evidence-statement';
 import { canonicalJsonBytes, sha256Key, stableStringify } from './content-address.js';
 
 export type GateResultBindingCheck =
   | {
       readonly ok: true;
+      /** The bodies as READ: known fields only. Render from these. */
       readonly bodies: readonly GateResultV1[];
+      /** The canonical statements exactly as supplied, for digest re-checks. */
       readonly evidencePayload?: unknown;
     }
   | { readonly ok: false; readonly detail: string };
@@ -44,7 +59,7 @@ export function checkGateResultBinding(
   const bundle = bundleResult.data;
 
   if (evidencePayloadRaw !== undefined) {
-    const payloadResult = EvidenceBundlePayloadSchema.safeParse(evidencePayloadRaw);
+    const payloadResult = EvidenceBundlePayloadReaderSchema.safeParse(evidencePayloadRaw);
     if (!payloadResult.success) {
       return { ok: false, detail: 'evidencePayload is not a kernel EvidenceBundlePayload' };
     }
@@ -80,11 +95,18 @@ export function checkGateResultBinding(
     const bodies = payload.map((row) => row.predicate);
     // A redundant projection is allowed for transitional producers and stored
     // sidecars, but it cannot disagree with the content-addressed statements.
-    if (
-      gateResultsRaw !== undefined &&
-      stableStringify(gateResultsRaw) !== stableStringify(bodies)
-    ) {
-      return { ok: false, detail: 'gateResults do not match evidencePayload predicates' };
+    // It must equal their predicates either as signed (a producer's own
+    // projection, unknown fields included) or as read (a sidecar this dashboard
+    // derived). The two forms are the same value unless a predicate carries a
+    // field this kernel does not know.
+    if (gateResultsRaw !== undefined) {
+      const projection = stableStringify(gateResultsRaw);
+      if (
+        projection !== stableStringify(bodies) &&
+        projection !== stableStringify(signedPredicates(evidencePayloadRaw))
+      ) {
+        return { ok: false, detail: 'gateResults do not match evidencePayload predicates' };
+      }
     }
     return { ok: true, bodies, evidencePayload: evidencePayloadRaw };
   }
@@ -105,11 +127,12 @@ export function checkGateResultBinding(
   }
 
   const bodyRaw: unknown = gateResultsRaw[0];
-  const bodyResult = GateResultV1Schema.safeParse(bodyRaw);
+  const bodyResult = GateResultV1ReaderSchema.safeParse(bodyRaw);
   if (!bodyResult.success) {
     return { ok: false, detail: 'gateResults[0] is not a kernel gate-result/v1 body' };
   }
   const body = bodyResult.data;
+  // Over the body as supplied, not the parsed copy: see the module comment.
   const expectedStorageKey = sha256Key(canonicalJsonBytes(bodyRaw));
   if (bundle.storage_key !== expectedStorageKey) {
     return {
@@ -125,7 +148,7 @@ export function checkGateResultBinding(
     };
   }
   const subject = bundle.subject_set[0]!;
-  // GateResultV1Schema guarantees the sha256: prefix.
+  // GateResultV1ReaderSchema guarantees the sha256: prefix.
   const inputDigest = body.input_hash.slice('sha256:'.length);
   if (subject.name !== body.gate_id || subject.digest.sha256 !== inputDigest) {
     return {
@@ -135,4 +158,16 @@ export function checkGateResultBinding(
   }
 
   return { ok: true, bodies: [body] };
+}
+
+/**
+ * The predicates of a payload exactly as the producer supplied them.
+ *
+ * Call only after the reader schema accepted the payload, which proves it is an
+ * array of statements that each carry a `predicate`.
+ */
+function signedPredicates(evidencePayloadRaw: unknown): readonly unknown[] {
+  return (evidencePayloadRaw as readonly { readonly predicate: unknown }[]).map(
+    (row) => row.predicate,
+  );
 }

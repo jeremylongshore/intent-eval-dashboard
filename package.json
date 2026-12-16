@@ -45,7 +45,7 @@
     "generate:navigation": "node --experimental-strip-types scripts/sync-public-navigation.ts"
   },
   "dependencies": {
-    "@intentsolutions/core": "0.10.0",
+    "@intentsolutions/core": "0.13.0",
     "@sigstore/bundle": "^4.0.0",
     "@sigstore/verify": "^4.0.0",
     "sigstore": "^5.0.0",

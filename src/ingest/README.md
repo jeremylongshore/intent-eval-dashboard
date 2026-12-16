@@ -102,8 +102,14 @@ Each `ingest_worker:<repo>` runs `runIngestWorker(repo, deps)` which executes,
    comparison; wrong issuer/subject/ref → crash).
 3. **Verify the Rekor inclusion proof** for each bundle row (`SigstoreVerifier`).
 4. **Verify the DSSE signature** for each bundle row (`SigstoreVerifier`).
-5. **Validate each bundle's schema** against `@intentsolutions/core@0.10.0`'s Zod
+5. **Validate each bundle's schema** against `@intentsolutions/core@0.13.0`'s Zod
    `EvidenceBundleSchema` (`validateEvidenceBundle`, REAL kernel import + parse).
+   The signed bundle metadata stays closed-world. The adjacent predicate bodies
+   and statement payload are then bound to it by `checkGateResultBinding`, which
+   reads them with the kernel's reader schemas: a `gate-result/v1` body may carry
+   a field a later kernel added (dropped from what is rendered), every known
+   field and invariant is still enforced, and each digest is computed over the
+   value as the producer supplied it.
 6. **Content-address** each verified bundle into local object storage by sha256
    (`ContentStore`). Content-addressing is what makes a deep link **survive** a
    later source-side force-push / SHA deletion.
