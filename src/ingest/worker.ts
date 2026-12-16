@@ -236,7 +236,11 @@ export async function runIngestWorker(
     // cell, never a guess.
     verifiedGateRows.push({
       bundleKey: key,
-      bodies: binding.bodies,
+      // Persist the producer's bodies as supplied when it sent them, not the
+      // read form. A legacy bundle signs the digest of its one body, so a copy
+      // with an unknown field dropped could not be re-verified at render time.
+      // Every reader re-derives the read form through the same binding check.
+      bodies: row.gateResults ?? binding.bodies,
       ...(binding.evidencePayload !== undefined
         ? { evidencePayload: binding.evidencePayload }
         : {}),

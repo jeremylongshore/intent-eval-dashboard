@@ -66,7 +66,7 @@ Full catalog: DR-035 § 8.
 
 ## Built on top of the baseline (shipped)
 
-The dashboard now consumes `@intentsolutions/core@0.10.0` (bumped from `^0.2.0` for the wave-2 `UsageEvent` + `HumanReview` entities) and the following are **built and committed** — see the per-feature sections below for the module maps:
+The dashboard now consumes `@intentsolutions/core@0.13.0` (`0.10.0` brought the wave-2 `UsageEvent` + `HumanReview` entities; `0.13.0` brought the reader schemas used at ingest) and the following are **built and committed** — see the per-feature sections below for the module maps:
 
 - 6-worker verify-before-render ingest supervision tree (iec, iel, iah, iaj, iar, ccp — ICOS struck per cross-tier policy) + live ingest→render pipeline in the daily cron
 - Results browser with per-row visibility-tier gating (puxu.6)
@@ -94,6 +94,8 @@ Every per-repo ingest worker MUST verify before rendering:
 2. Rekor inclusion proof, row-by-row
 3. DSSE signature, row-by-row
 4. Schema validation against `@intentsolutions/core` (kernel-pinned version)
+
+**Reader schemas (Core 0.13.0, DR-064 rule (a)).** Evidence someone else signed is read with the kernel's reader forms: `GateResultV1ReaderSchema` for a legacy body and `EvidenceBundlePayloadReaderSchema` for a statement payload, both in `src/ingest/gate-result-binding.ts` (the one boundary ingest and both render-time resolvers share). A `gate-result/v1` body may carry a field a later kernel added; every known field and cross-field invariant is still enforced, and the unknown field never reaches a rendered row. Digests are computed over the value as supplied, never over the parsed copy, and the worker stores bodies as supplied so the render-time re-check can recompute them. The signed EvidenceBundle metadata (`EvidenceBundleSchema`) and the in-toto statement envelope stay closed-world: an unknown key there is still a crash. Do not swap a reader form back to a writer form, and do not hash a parsed value.
 
 On failure → ingest worker crashes with structured reason; supervisor marks `last_known_good_stale_since=<ts>`; renderer uses prior snapshot + visible `stale_since` badge.
 
