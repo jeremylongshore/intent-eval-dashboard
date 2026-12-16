@@ -117,6 +117,30 @@ describe('parseUnifiedReport', () => {
       'Invalid j-rig unified report',
     );
   });
+
+  it('accepts the optional per-cell headroom fields current J-Rig reports carry', () => {
+    const base = report();
+    const cell = { ...base.cells[0]!, headroom_status: 'saturated', headroom_ceiling: 0.9 };
+    const parsed = parseUnifiedReport({ ...base, cells: [cell] });
+    expect(parsed.cells[0]).toMatchObject({ headroom_status: 'saturated', headroom_ceiling: 0.9 });
+    expect(
+      parseUnifiedReport({ ...base, cells: [{ ...base.cells[0]!, headroom_status: 'no_data' }] }),
+    ).toBeTruthy();
+  });
+
+  it('still fails closed on malformed headroom fields and other unknown cell keys', () => {
+    const base = report();
+    for (const extra of [
+      { headroom_status: 'roomy' },
+      { headroom_ceiling: 0 },
+      { headroom_ceiling: 1.5 },
+      { headroom_rollup: 0.5 },
+    ]) {
+      expect(() =>
+        parseUnifiedReport({ ...base, cells: [{ ...base.cells[0]!, ...extra }] }),
+      ).toThrow('Invalid j-rig unified report');
+    }
+  });
 });
 
 describe('renderUnifiedReport', () => {

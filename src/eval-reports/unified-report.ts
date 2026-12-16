@@ -62,6 +62,10 @@ const GradeMeasurementSchema = z
     confidence_interval_95: ConfidenceIntervalSchema,
     mean_score: z.number().nullable(),
     score_standard_error: z.number().nonnegative().nullable(),
+    // Optional, additive J-Rig fields: per-cell headroom (J-Rig 000-docs/043),
+    // and the ceiling it was judged against. Absent on older reports.
+    headroom_status: z.enum(['saturated', 'near_ceiling', 'headroom', 'no_data']).optional(),
+    headroom_ceiling: z.number().gt(0).max(1).optional(),
   })
   .strict();
 
