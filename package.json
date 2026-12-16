@@ -53,7 +53,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
-    "@intentsolutions/audit-harness": "^1.4.0",
+    "@intentsolutions/audit-harness": "^3.1.0",
     "@sigstore/core": "4.0.1",
     "@sigstore/mock": "0.13.1",
     "@sigstore/protobuf-specs": "0.5.2",
