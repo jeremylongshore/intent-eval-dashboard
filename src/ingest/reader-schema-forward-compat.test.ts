@@ -206,8 +206,9 @@ describe('a row carrying one unknown field is ingested with the field dropped', 
 });
 
 describe('a known-field violation is still rejected', () => {
+  // An out-of-enum value in a closed member is no longer a rejection: the row is
+  // kept as not valid (Core 0.14.0 per-row readers). See per-row-reader.test.ts.
   it.each([
-    ['an out-of-enum decision', { gate_decision: 'maybe' }],
     ['a wrong-typed known field', { gate_reasons: 'all layers passed' }],
     ['a malformed digest', { policy_hash: 'sha256:short' }],
     ['a missing required field', { gate_name: undefined }],
@@ -226,7 +227,7 @@ describe('a known-field violation is still rejected', () => {
   });
 
   it.each([
-    ['an out-of-enum decision', { gate_decision: 'maybe' }],
+    ['a wrong-typed known field', { gate_reasons: 'all layers passed' }],
     ['advisory without advisory_severity (cross-field)', { gate_decision: 'advisory' }],
   ])('%s, in a legacy body that also carries an unknown field', async (_label, bad) => {
     const minted = mintRow(REPO, GITHUB_REPO, { gateResults: [bodyWithUnknownField(bad)] });

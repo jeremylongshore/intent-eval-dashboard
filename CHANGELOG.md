@@ -132,6 +132,18 @@ results browser. Architecture is locked by DR-035 (ISEDC Session 8, ratified
 
 ### Changed
 
+- **Read signed evidence one row at a time** — the kernel dependency moves from
+  `@intentsolutions/core` 0.13.0 to 0.14.0. Ingest and render-time re-verification now
+  read statement payloads with `readEvidenceBundlePayload` and legacy bodies with
+  `readGateResultV1Row` (Core RFC 017 section 8). A row whose closed member
+  (`gate_decision`, `advisory_severity`, `replay_fidelity_level`,
+  `coverage_detail[].status`) holds a value this kernel does not know, or a statement of
+  another predicate type, no longer rejects the whole bundle. The row is kept, recorded
+  in the snapshot's `rowFindings` as not valid and not covered with the unknown value
+  named, and never rendered, so it is never a pass. A malformed row still fails the
+  bundle closed, and every kept row still counts toward the signed digest, `row_count`,
+  `subject_set` and `predicate_uri_set` checks.
+
 - **Read signed evidence with the kernel's reader schemas** — the kernel dependency moves
   from `@intentsolutions/core` 0.10.0 to 0.13.0. Ingest and render-time re-verification now
   read `gate-result/v1` bodies and statement payloads with `GateResultV1ReaderSchema` and

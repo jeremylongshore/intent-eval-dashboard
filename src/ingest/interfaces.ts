@@ -100,6 +100,27 @@ export interface IngestSnapshot {
   readonly sourceSha: string;
   /** Content keys (sha256) of every verified bundle, in row order. */
   readonly bundleKeys: readonly string[];
+  /**
+   * Rows a verified bundle keeps but this kernel cannot interpret (Core RFC 017
+   * section 8): a closed member holding an unknown value, or a statement of
+   * another predicate type. Each is not covered and never a pass, and none
+   * rejected its bundle. Absent when every row was valid.
+   */
+  readonly rowFindings?: readonly IngestRowFinding[];
+}
+
+/** One kept, not-valid row of a verified bundle, with the reason it is not covered. */
+export interface IngestRowFinding {
+  /** Manifest row (bundle) index. */
+  readonly rowIndex: number;
+  /** Statement index inside that bundle's payload (0 for a legacy body). */
+  readonly statementIndex: number;
+  readonly status: 'not_valid' | 'other_predicate';
+  readonly predicateType: string;
+  /** Always false: a row that is not valid is recorded as not covered. */
+  readonly covered: false;
+  /** Each reason names the unknown value or the uninterpreted predicate type. */
+  readonly reasons: readonly string[];
 }
 
 /** Injectable clock for deterministic timestamps. */

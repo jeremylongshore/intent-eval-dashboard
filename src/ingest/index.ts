@@ -29,6 +29,7 @@ export {
   VerifyFailure,
   type ContentStore,
   type IngestClock,
+  type IngestRowFinding,
   type IngestSnapshot,
   type ManifestFetcher,
   type SigstoreVerifier,

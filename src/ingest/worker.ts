@@ -27,6 +27,7 @@ import { canonicalJsonBytes } from './content-address.js';
 import {
   type ContentStore,
   type IngestClock,
+  type IngestRowFinding,
   type IngestSnapshot,
   type ManifestFetcher,
   type SigstoreVerifier,
@@ -162,6 +163,7 @@ export async function runIngestWorker(
   // Verify each row through steps 3, 4, 5, 6. Accumulate content keys; emit only
   // after ALL rows clear (verify-before-render — no partial snapshot on failure).
   const bundleKeys: string[] = [];
+  const rowFindings: IngestRowFinding[] = [];
   const verifiedGateRows: {
     readonly bundleKey: string;
     readonly bodies: readonly unknown[];
@@ -228,6 +230,18 @@ export async function runIngestWorker(
       );
     }
     bundleKeys.push(key);
+    // A kept row this kernel cannot interpret did not reject the bundle. Record
+    // it with its reason; it is never rendered, so it is never a pass.
+    for (const finding of binding.rowFindings ?? []) {
+      rowFindings.push({
+        rowIndex: i,
+        statementIndex: finding.index,
+        status: finding.status,
+        predicateType: finding.predicateType,
+        covered: finding.covered,
+        reasons: finding.reasons,
+      });
+    }
     // The Rekor anchor is read off the row's sigstore bundle, NOT off the signed
     // EvidenceBundle (whose `rekor_log_indices` cannot hold an index that only
     // exists after its own bytes were signed). Safe under verify-before-render:
@@ -286,6 +300,7 @@ export async function runIngestWorker(
     lastKnownGoodIngestedAt: deps.clock.nowIso(),
     sourceSha: manifest.rows[0]?.sourceSha ?? '',
     bundleKeys,
+    ...(rowFindings.length > 0 ? { rowFindings } : {}),
   };
   try {
     await deps.snapshotStore.put(snapshot);
