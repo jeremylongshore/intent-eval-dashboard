@@ -114,7 +114,8 @@ describe('/status row findings — itemized', () => {
   it('itemizes only: no count, ratio, percent or rollup of findings (DR-035 C3)', () => {
     const section = findingsSection(statusFor([OTHER, HOSTILE]));
     // The prose above the table states no number at all: no count of findings.
-    const prose = (section.split('<table')[0] ?? '').replace(/<[^>]*>/g, '');
+    const prose = [...section.matchAll(/<(?:h2|p)\b[^>]*>([^<]*)</g)].map((m) => m[1]).join(' ');
+    expect(prose).toContain('never counted as a pass');
     expect(prose).not.toMatch(/\d/);
     expect(section).not.toContain('%');
     expect(section).not.toMatch(/\d+\s*\/\s*\d+/);
