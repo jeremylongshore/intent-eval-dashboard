@@ -2,7 +2,7 @@
 ba6436ec0779d761b79c3f836d15a3c055dbc98dce2a007c738ab4bca2d53799  .github/workflows/deploy.yml
 5dbfe8fc341b9daf85d471656320acfb67c926f11700cf1a67d40f73239804e8  .github/workflows/doc-filing.yml
 50d94c17df0b07171d5a238abaf9a7cc8ef6b99e5a3788819c82306e0317c4b6  .github/workflows/doc-quality.yml
-8daed63589c969c856fb9a188a4bf30b30787c5b9edb9f393eef1eff7dccc343  .github/workflows/ingest-ci.yml
+5098e4a2ec88d954a6a3b41220c289334cc3ad4c22e55d50867719e53ad639cc  .github/workflows/ingest-ci.yml
 7190cef7f41b79e4c4fa8199a42c71d61b324023b1077328a9fd533c5d058980  .github/workflows/lint.yml
 98c09e29b6c43b8bbb1bf9038a856ec544fc55f174d0d994fe85ce36b70098e9  .github/workflows/partner-name-guard.yml
 cda787d49dba3a80ab81e94d1ff4f1f15a0a5ab196dce7578e9da3bcdaca1f17  .github/workflows/regenerate.yml
