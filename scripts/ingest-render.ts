@@ -59,7 +59,8 @@ async function main(argv) {
   const { buildTestingView } = await import('../dist/internal-testing/testing-row.js');
   const { generateTestingFiles } = await import('../dist/internal-testing/generate-testing.js');
   const { loadExplainers } = await import('../dist/internal-testing/explainers.js');
-  const { buildFreshness, generateFreshnessFiles } = await import('../dist/freshness/generate.js');
+  const { buildFreshness, generateFreshnessFiles, rowFindingsFromRenderInput } =
+    await import('../dist/freshness/generate.js');
   const { buildInternalResultsView, buildInternalUse, generateInternalFiles } =
     await import('../dist/results/generate-internal.js');
   const {
@@ -261,6 +262,7 @@ async function main(argv) {
         liveness,
         pressure: restartPressure(supervision, INGEST_REPOS.length),
         nowIso,
+        rowFindings: rowFindingsFromRenderInput(input),
       }),
       readFileSync(join(siteRoot, 'index.html'), 'utf8'),
     ),

@@ -30,7 +30,13 @@ export {
 } from './use-model.js';
 
 // --- HTML rendering ---
-export { renderFreshnessStrip, renderStatusPage, renderUseCards } from './render-strip.js';
+export {
+  renderFreshnessStrip,
+  renderRowFindings,
+  renderStatusPage,
+  renderUseCards,
+  type StatusRowFinding,
+} from './render-strip.js';
 
 // --- generator (data → site) ---
 export {
@@ -38,6 +44,7 @@ export {
   generateAndWrite,
   generateFreshnessFiles,
   injectStrip,
+  rowFindingsFromRenderInput,
   STRIP_MARKER_CLOSE,
   STRIP_MARKER_OPEN,
   writeFreshnessSite,

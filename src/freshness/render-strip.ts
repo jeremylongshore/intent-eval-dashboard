@@ -33,6 +33,28 @@ import {
 } from './bucket-model.js';
 import { type IngestUseView } from './use-model.js';
 
+/**
+ * One kept, not-covered row of a verified bundle, as shown on `/status`.
+ *
+ * Every text field except the numeric indices comes from a bundle someone else
+ * signed, so the renderer escapes all of it. A finding is itemized on its own
+ * line: it is never counted, rolled up or turned into a ratio (DR-035 C3).
+ */
+export interface StatusRowFinding {
+  /** Source repo whose snapshot kept the row. */
+  readonly repo: string;
+  /** Content key of the bundle holding the row, when the snapshot records it. */
+  readonly bundleKey?: string;
+  /** Manifest row (bundle) index. */
+  readonly rowIndex: number;
+  /** Statement index inside that bundle's payload (0 for a legacy body). */
+  readonly statementIndex: number;
+  readonly status: 'not_valid' | 'other_predicate';
+  readonly predicateType: string;
+  /** Each reason names the unknown value or the uninterpreted predicate type. */
+  readonly reasons: readonly string[];
+}
+
 /** CSS modifier for a bucket cell; absence and failure remain separate states. */
 function bucketClass(kind: BucketKind): string {
   return `bucket bucket--${kind}`;
@@ -280,11 +302,69 @@ function collectionSummary(use: IngestUseView): string {
         </section>`;
 }
 
+/** One table row for a kept, not-covered bundle row. All bundle text escaped. */
+function rowFindingHtml(f: StatusRowFinding): string {
+  const bundle =
+    f.bundleKey !== undefined ? `<code>${esc(f.bundleKey)}</code>` : '<em>not recorded</em>';
+  const reasons =
+    f.reasons.length > 0
+      ? `<ul class="row-findings__reasons">${f.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>`
+      : '<em>No reason recorded</em>';
+  return `                <tr>
+                    <td><code>${esc(f.repo)}</code></td>
+                    <td>${bundle}</td>
+                    <td>${esc(String(f.rowIndex))}</td>
+                    <td>${esc(String(f.statementIndex))}</td>
+                    <td><code>${esc(f.status)}</code></td>
+                    <td><code>${esc(f.predicateType)}</code></td>
+                    <td>${reasons}</td>
+                </tr>`;
+}
+
+/**
+ * Itemize every row a verified bundle kept but this kernel could not interpret
+ * (Core RFC 017 section 8). Each row is listed with its own reason; nothing is
+ * counted or rolled up (DR-035 C3). Returns '' when there are none, so the page
+ * is unchanged for a pass with no findings.
+ */
+export function renderRowFindings(findings: readonly StatusRowFinding[]): string {
+  if (findings.length === 0) return '';
+  const rows = findings.map(rowFindingHtml).join('\n');
+  return `        <section class="row-findings" aria-labelledby="row-findings-h">
+            <h2 id="row-findings-h">Rows not counted</h2>
+            <p>These rows came from bundles that passed verification, but this dashboard cannot interpret them: a field holds a value it does not know, or the statement uses another predicate type. Each one is recorded as not covered. It is never shown as a result and never counted as a pass. The text below comes from the bundle as published.</p>
+            <div class="strip__scroll" role="region" aria-label="Rows not counted" tabindex="0">
+            <table class="row-findings__table">
+                <thead>
+                    <tr>
+                        <th scope="col">Source</th>
+                        <th scope="col">Bundle</th>
+                        <th scope="col">Row</th>
+                        <th scope="col">Statement</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Predicate type</th>
+                        <th scope="col">Finding</th>
+                    </tr>
+                </thead>
+                <tbody>
+${rows}
+                </tbody>
+            </table>
+            </div>
+        </section>
+`;
+}
+
 /**
  * Render the full `/status/` page: USE cards for the ingest pipeline + the
  * freshness strip. `strip` is the same view the landing page embeds.
+ * `rowFindings` itemizes kept rows that are not covered; none renders nothing.
  */
-export function renderStatusPage(use: IngestUseView, strip: FreshnessStripView): string {
+export function renderStatusPage(
+  use: IngestUseView,
+  strip: FreshnessStripView,
+  rowFindings: readonly StatusRowFinding[] = [],
+): string {
   const silent =
     use.fullySilentRepos.length > 0
       ? `        <div class="meta-block collection-note">
@@ -307,7 +387,7 @@ ${collectionSummary(use)}
 ${renderUseCards(use)}
         <p class="status-method">Collection metrics follow Brendan Gregg's USE method: utilization, saturation, and errors. They do not measure skill quality.</p>
 ${silent}
-${renderFreshnessStrip(strip)}
+${renderRowFindings(rowFindings)}${renderFreshnessStrip(strip)}
     </main>
 ${STATUS_FOOTER}`;
 }
