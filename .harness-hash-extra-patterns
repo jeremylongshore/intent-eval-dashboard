@@ -1,0 +1,9 @@
+# Extra hash-pin patterns for the dashboard, appended to the audit-harness
+# defaults (see harness-hash.sh in the installed package).
+#
+# The pull-request escape-scan and the test that proves it still refuses a
+# weakened test are part of the test policy: pinning them makes an edit to
+# either a HARNESS_TAMPERED event until a reviewed change re-pins. Patterns are
+# bare globs, so each file is listed by its explicit path.
+scripts/escape-scan-change.sh
+scripts/test-escape-scan-change.mjs

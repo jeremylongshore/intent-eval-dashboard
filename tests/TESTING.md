@@ -10,7 +10,7 @@ The TS pipeline test suites are online: 44 Vitest files across `ingest/`, `super
 
 | Layer | Tool | Status |
 |---|---|---|
-| L1 — Git hooks | `audit-harness verify` pre-commit | `.harness-hash` pinned; wire pre-commit hook after first push |
+| L1 — Change containment | `audit-harness verify` and `audit-harness escape-scan`, both in CI (no local git hook is installed) | ONLINE in CI. The `lint + typecheck + test + build` check verifies `.harness-hash` and, on every pull request, runs `scripts/escape-scan-change.sh` over the change between the base branch and the merge commit. An added skip marker or a deleted assertion fails the check, an edit to a hash-pinned file without a new pin is refused, and a scan of nothing fails. `scripts/test-escape-scan-change.mjs` proves each of those on every run. There is no override in CI: remove the weakening, or change this policy in a reviewed pull request. The workflow runs for the paths listed in `ingest-ci.yml` (source, tests, scripts, workflows, the hash manifest), so a documentation-only pull request is not scanned. |
 | L2 — Static (lint/typecheck) | ESLint (typed) + `tsc --noEmit` on `src/`/`ingest/`; HTML validator on static HTML | ONLINE for the TS ingest pipeline (Phase 2 Epic 2.2) |
 | L3 — Unit | Vitest — supervision semantics + each verification step (real pass + real fail) | ONLINE (Phase 2 Epic 2.2) |
 | L4 — Integration | Vitest — full deploy-pass (worker → supervisor → renderer → publisher) | ONLINE (Phase 2 Epic 2.2) |
