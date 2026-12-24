@@ -32,9 +32,12 @@ export class FsContentStore implements ContentStore {
    * Store `bytes` under their sha256 key and return the key.
    *
    * The object is written to a private temporary file beside its address and
-   * then renamed onto it, so the address only ever names complete bytes: a
-   * reader, or a second writer of the same content, cannot observe a file that
-   * exists but is not finished. There is deliberately no "already there, skip"
+   * then renamed onto it, so a reader, or a second writer of the same content,
+   * cannot observe a file that exists but is not finished, and a process that
+   * dies mid-write leaves the address untouched. The file is not flushed before
+   * the rename, so this is not a guarantee against power loss: a host that
+   * loses power right after a first put can keep the name and lose the data
+   * (the gate-row store has the same limit). There is deliberately no "already there, skip"
    * test first. A file at the address is not proof that it holds the bytes the
    * key names (objects used to be written in place, so an interrupted write
    * left a short one there), and acting on such a test leaves a window between
