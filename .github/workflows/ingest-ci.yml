@@ -62,6 +62,10 @@ jobs:
     steps:
       - name: Checkout dashboard
         uses: actions/checkout@v7
+        with:
+          # Two commits deep so a pull request's merge commit has both parents:
+          # the escape-scan below diffs it against the first one, the base.
+          fetch-depth: 2
 
       - uses: pnpm/action-setup@v6
         with:
@@ -92,6 +96,28 @@ jobs:
 
       - name: Harness verify (hash-pinned policy)
         run: pnpm run harness:verify
+
+      # Refuse a pull request that weakens the tests instead of meeting them: an
+      # added skip marker, a deleted assertion, a lowered threshold. HEAD here is
+      # GitHub's merge commit, so HEAD^1..HEAD is exactly what the pull request
+      # would add to the base branch. Exit 1 (a finding that needs an engineer's
+      # decision) and exit 2 (refused, or nothing could be scanned) both fail.
+      - name: Escape-scan the pull request's changes
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          if ! git rev-parse --verify --quiet 'HEAD^2^{commit}' >/dev/null; then
+            echo "::error::escape-scan: HEAD is not a pull-request merge commit, so the change cannot be identified."
+            exit 2
+          fi
+          scripts/escape-scan-change.sh 'HEAD^1' HEAD
+
+      # Prove the step above still refuses a skipped test (also inside a diff
+      # larger than a pipe buffer), refuses an unpinned policy edit, and fails
+      # when it scanned nothing. Runs on main pushes too, so a change that
+      # neuters the scanner is caught even when no pull request is open.
+      - name: Escape-scan self-check (synthetic weakened tests MUST fail)
+        run: node --test scripts/test-escape-scan-change.mjs
 
       # C3 HARD INTEGRITY GATE (DR-035 § 4 C3 — CTO + CMO + VP DevRel triple
       # refusal). Re-scan the COMMITTED site/results/ output independently of the
