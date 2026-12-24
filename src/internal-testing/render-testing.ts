@@ -37,6 +37,7 @@ import {
   noDataPanel,
   SITE_FOOTER,
   trimDashes,
+  trimSlashes,
 } from '../results/render-html.js';
 import { type ExplainerSet, explainerFor, INDEX_EXPLAINER_KEY } from './explainers.js';
 import {
@@ -62,8 +63,7 @@ function slugLocal(value: string): string {
 
 /** Map an internal testing URL to its file path under the internal site root. */
 export function pathFromTestingUrl(url: string): string {
-  const trimmed = url.replace(/^\/+/, '').replace(/\/+$/, '');
-  return `${trimmed}/index.html`;
+  return `${trimSlashes(url)}/index.html`;
 }
 
 /**

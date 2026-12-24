@@ -29,6 +29,7 @@ import {
   type SkillsView,
 } from './skill-signal-model.js';
 import { renderSkillPage, renderSkillsIndex, skillUrl } from './render-skills.js';
+import { trimSlashes } from '../results/render-html.js';
 
 /** A generated file: repo-relative path under `site/` → HTML content. */
 export interface GeneratedSkillFile {
@@ -58,8 +59,7 @@ export function generateSkillsFiles(view: SkillsView): GeneratedSkillFile[] {
 
 /** Turn a site URL like `/skills/foo/` into a file path `skills/foo/index.html`. */
 export function pathFromUrl(url: string): string {
-  const trimmed = url.replace(/^\/+/, '').replace(/\/+$/, '');
-  return `${trimmed}/index.html`;
+  return `${trimSlashes(url)}/index.html`;
 }
 
 /**

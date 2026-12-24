@@ -381,4 +381,23 @@ describe('pathFromInternalUrl', () => {
     expect(pathFromInternalUrl('/internal/results/iec/')).toBe('internal/results/iec/index.html');
     expect(pathFromInternalUrl(internalRepoUrl('iec'))).toBe('internal/results/iec/index.html');
   });
+
+  it('trims the same slashes as before: only the leading and trailing runs', () => {
+    expect(pathFromInternalUrl('///internal/results//x///')).toBe('internal/results//x/index.html');
+    expect(pathFromInternalUrl('internal/results')).toBe('internal/results/index.html');
+    expect(pathFromInternalUrl('///')).toBe('/index.html');
+    expect(pathFromInternalUrl('')).toBe('/index.html');
+  });
+
+  it('maps a URL with a 100,000-slash run inside it in linear time (CodeQL js/polynomial-redos)', () => {
+    // The pumping string CodeQL reports: many repetitions of `/` that do not
+    // reach the end. The replaced `/\/+$/` retried from every slash of the run,
+    // which is tens of seconds at this size.
+    const url = `internal/results${'/'.repeat(100_000)}x`;
+    const started = performance.now();
+    const path = pathFromInternalUrl(url);
+    const elapsed = performance.now() - started;
+    expect(path).toBe(`${url}/index.html`);
+    expect(elapsed).toBeLessThan(2_000);
+  });
 });

@@ -154,6 +154,25 @@ describe('pathFromUrl', () => {
     expect(pathFromUrl('/results/iec/')).toBe('results/iec/index.html');
     expect(pathFromUrl('/results/')).toBe('results/index.html');
   });
+
+  it('trims the same slashes as before: only the leading and trailing runs', () => {
+    expect(pathFromUrl('///results//x///')).toBe('results//x/index.html');
+    expect(pathFromUrl('results')).toBe('results/index.html');
+    expect(pathFromUrl('///')).toBe('/index.html');
+    expect(pathFromUrl('')).toBe('/index.html');
+  });
+
+  it('maps a URL with a 100,000-slash run inside it in linear time (CodeQL js/polynomial-redos)', () => {
+    // The pumping string CodeQL reports: many repetitions of `/` that do not
+    // reach the end. The replaced `/\/+$/` retried from every slash of the run,
+    // which is tens of seconds at this size.
+    const url = `results${'/'.repeat(100_000)}x`;
+    const started = performance.now();
+    const path = pathFromUrl(url);
+    const elapsed = performance.now() - started;
+    expect(path).toBe(`${url}/index.html`);
+    expect(elapsed).toBeLessThan(2_000);
+  });
 });
 
 describe('writeResultsSite', () => {

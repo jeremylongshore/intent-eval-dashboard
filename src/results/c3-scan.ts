@@ -37,8 +37,101 @@
 /** A predicate URI lives at evals.intentsolutions.io/<name>/v<N>. */
 const PREDICATE_URI_RE = /evals\.intentsolutions\.io\/[a-z][a-z0-9-]*\/v[0-9]+/gi;
 
-/** Aggregate-PASS% tokens: `X/N pass` or `X% pass` (whitespace-tolerant). */
-const AGGREGATE_PASS_RE = /[0-9]+\s*\/\s*[0-9]+\s+pass\b|[0-9]+\s*%\s+pass\b/gi;
+/**
+ * `\s` and `\w` over ONE UTF-16 unit. Neither carries a quantifier, so there is
+ * nothing for the engine to backtrack over; they only keep the token scanner on
+ * the engine's own definition of whitespace and of the `\b` after `pass`.
+ */
+const WHITESPACE_UNIT_RE = /\s/;
+const WORD_UNIT_RE = /\w/;
+
+const CODE_PERCENT = 37;
+const CODE_SLASH = 47;
+const CODE_ZERO = 48;
+const CODE_NINE = 57;
+
+/** One aggregate-PASS% token: where it starts and the text it spans. */
+interface AggregatePassToken {
+  readonly index: number;
+  readonly match: string;
+}
+
+/** True when the UTF-16 unit at `index` is an ASCII digit (false past the end). */
+function isDigitAt(text: string, index: number): boolean {
+  const code = text.charCodeAt(index);
+  return code >= CODE_ZERO && code <= CODE_NINE;
+}
+
+/** Offset just past the `[0-9]*` run starting at `from`. */
+function skipDigits(text: string, from: number): number {
+  let index = from;
+  while (isDigitAt(text, index)) index += 1;
+  return index;
+}
+
+/** Offset just past the `\s*` run starting at `from`. */
+function skipWhitespace(text: string, from: number): number {
+  let index = from;
+  while (WHITESPACE_UNIT_RE.test(text.charAt(index))) index += 1;
+  return index;
+}
+
+/** End offset of `\s+pass\b` (case-insensitive) at `from`, or -1 when it is not there. */
+function passSuffixEnd(text: string, from: number): number {
+  const word = skipWhitespace(text, from);
+  if (word === from) return -1;
+  const end = word + 4;
+  if (text.slice(word, end).toLowerCase() !== 'pass') return -1;
+  return WORD_UNIT_RE.test(text.charAt(end)) ? -1 : end;
+}
+
+/**
+ * Find every aggregate-PASS% token: `X/N pass` or `X% pass` (whitespace-tolerant,
+ * case-insensitive), leftmost first and non-overlapping.
+ *
+ * The tokens are exactly the matches of
+ *
+ *   /[0-9]+\s*\/\s*[0-9]+\s+pass\b|[0-9]+\s*%\s+pass\b/gi
+ *
+ * found with one left-to-right pass instead of that regex. The regex is
+ * unanchored and opens with `[0-9]+`, so on a long digit run the engine restarts
+ * at every digit and rescans the rest of the run each time: quadratic time on
+ * text a publisher can influence (CodeQL `js/polynomial-redos`). Here a digit
+ * run is entered once, at its first digit. That loses nothing: every part of the
+ * pattern is a run of one character class followed by a character outside that
+ * class, so the greedy reading is the only reading, and a token that could start
+ * at a later digit of a run also starts at its first digit.
+ */
+function findAggregatePassTokens(text: string): AggregatePassToken[] {
+  const tokens: AggregatePassToken[] = [];
+  let cursor = 0;
+  while (cursor < text.length) {
+    if (!isDigitAt(text, cursor)) {
+      cursor += 1;
+      continue;
+    }
+    const numberEnd = skipDigits(text, cursor);
+    const separator = skipWhitespace(text, numberEnd);
+    const separatorCode = text.charCodeAt(separator);
+    let end = -1;
+    if (separatorCode === CODE_PERCENT) {
+      end = passSuffixEnd(text, separator + 1);
+    } else if (separatorCode === CODE_SLASH) {
+      const denominator = skipWhitespace(text, separator + 1);
+      const denominatorEnd = skipDigits(text, denominator);
+      if (denominatorEnd > denominator) end = passSuffixEnd(text, denominatorEnd);
+    }
+    if (end === -1) {
+      // No token starts in this digit run; resume after it. A denominator that
+      // was read on the way is still ahead of the cursor and gets its own turn.
+      cursor = numberEnd;
+    } else {
+      tokens.push({ index: cursor, match: text.slice(cursor, end) });
+      cursor = end;
+    }
+  }
+  return tokens;
+}
 
 /**
  * Grouping-level boundaries that delimit a "scope" for predicate counting.
@@ -126,8 +219,7 @@ export function scanForAggregatePass(text: string): C3Violation[] {
   const violations: C3Violation[] = [];
   const docUriCount = distinctPredicateUris(text).length;
 
-  for (const hit of text.matchAll(AGGREGATE_PASS_RE)) {
-    if (hit.index === undefined) continue;
+  for (const hit of findAggregatePassTokens(text)) {
     const { scope, enclosed } = scopeFor(text, hit.index);
     let uris = distinctPredicateUris(scope);
     // Fail-closed widening: if the hit is NOT wrapped in any grouping element
@@ -139,9 +231,9 @@ export function scanForAggregatePass(text: string): C3Violation[] {
     }
     if (uris.length >= 2) {
       const start = Math.max(0, hit.index - 60);
-      const end = Math.min(text.length, hit.index + hit[0].length + 60);
+      const end = Math.min(text.length, hit.index + hit.match.length + 60);
       violations.push({
-        match: hit[0],
+        match: hit.match,
         predicateUris: uris,
         index: hit.index,
         excerpt: text.slice(start, end).replace(/\s+/g, ' ').trim(),

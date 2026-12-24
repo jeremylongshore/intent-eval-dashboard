@@ -13,6 +13,23 @@ import { renderTombstone, reasonSentence } from './tombstone.js';
 import { scanForAggregatePass } from '../results/c3-scan.js';
 import { type RetractionEntry, type RetractionReasonClass } from './denylist.js';
 
+/**
+ * Every predicate-URI-shaped path (`<name>/v<N>`) that `html` places under the
+ * labs.* host, with or without a scheme in front: the shape the deploy
+ * workflow's CISO scan greps the built site for.
+ *
+ * The host is found as a literal, anywhere in the page, and the path pattern is
+ * anchored to the text that follows it. Searching the page with one unanchored
+ * host regex is what CodeQL `js/regex/missing-regexp-anchor` reports; "anywhere
+ * in the page" is the point of this check, so that part is a literal split.
+ */
+function predicatePathsUnderLabs(html: string): string[] {
+  return html
+    .split('labs.intentsolutions.io/')
+    .slice(1)
+    .flatMap((rest) => /^[a-z-]+\/v[0-9]+/.exec(rest)?.[0] ?? []);
+}
+
 const ENTRY: RetractionEntry = {
   bundle_id: '0190b8e5-7c1a-7000-8000-000000000000',
   deep_url_path: '/results/iec/0190b8e5/',
@@ -94,7 +111,33 @@ describe('renderTombstone — deploy gate + C3 cleanliness', () => {
   });
 
   it('does NOT declare a predicate URI under labs.* (CISO scan shape)', () => {
-    expect(html).not.toMatch(/labs\.intentsolutions\.io\/[a-z-]+\/v[0-9]+/);
+    expect(predicatePathsUnderLabs(html)).toEqual([]);
+  });
+
+  it('the labs.* check would catch this tombstone declaring its predicate under labs.*', () => {
+    // The same page with the predicate host swapped: the check must see it.
+    const moved = html.replaceAll('evals.intentsolutions.io', 'labs.intentsolutions.io');
+    expect(predicatePathsUnderLabs(moved)).toContain('retraction/v1');
+  });
+
+  it('the labs.* check catches a predicate URI wherever it sits in a page', () => {
+    // With a scheme, bare in prose, inside an attribute, and twice in one page.
+    expect(
+      predicatePathsUnderLabs('<a href="https://labs.intentsolutions.io/retraction/v1">x</a>'),
+    ).toEqual(['retraction/v1']);
+    expect(
+      predicatePathsUnderLabs(
+        'see labs.intentsolutions.io/gate-result/v12, then //labs.intentsolutions.io/eval-verdict/v2/x',
+      ),
+    ).toEqual(['gate-result/v12', 'eval-verdict/v2']);
+    // Under labs.* but not predicate-shaped, or predicate-shaped under evals.*.
+    expect(
+      predicatePathsUnderLabs(
+        'https://labs.intentsolutions.io/status/ https://labs.intentsolutions.io/results/iec/ ' +
+          'labs.intentsolutions.io/Retraction/v1 labs.intentsolutions.io/retraction/version ' +
+          'https://evals.intentsolutions.io/retraction/v1',
+      ),
+    ).toEqual([]);
   });
 });
 
