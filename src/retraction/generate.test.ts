@@ -10,7 +10,7 @@
  * -> treated as empty (valid); an INVALID file -> fail closed (DenylistInvalidError).
  */
 
-import { mkdtemp, readFile, rm, writeFile, stat } from 'node:fs/promises';
+import { mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -108,11 +108,18 @@ describe('synthetic end-to-end (in-process, no VPS)', () => {
     expect(snippet).toContain('status 410');
     expect(snippet).toContain('@retracted0 path /results/iec/0190b8e5/');
 
-    // 3b. The tombstone file exists at the deterministic location.
+    // 3b. The tombstone file exists at the deterministic location. It is
+    // inspected and read through one open handle, so the file whose type is
+    // asserted is the file whose content is asserted (no stat-then-read gap).
     const tombAbs = join(siteRoot, tombstoneRepoPath(ENTRY.deep_url_path));
-    const tomb = await stat(tombAbs);
-    expect(tomb.isFile()).toBe(true);
-    const tombHtml = await readFile(tombAbs, 'utf8');
+    const tomb = await open(tombAbs, 'r');
+    let tombHtml: string;
+    try {
+      expect((await tomb.stat()).isFile()).toBe(true);
+      tombHtml = await tomb.readFile('utf8');
+    } finally {
+      await tomb.close();
+    }
     expect(tombHtml).toContain('exists in the transparency log');
     expect(tombHtml).toContain('partner-request');
 

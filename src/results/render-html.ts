@@ -45,17 +45,34 @@ export function slug(value: string): string {
   return trimDashes(value.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
 }
 
+/** Strip every leading and trailing occurrence of one UTF-16 unit by string scan. */
+function trimUnit(value: string, unit: number): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value.charCodeAt(start) === unit) start += 1;
+  while (end > start && value.charCodeAt(end - 1) === unit) end -= 1;
+  return value.slice(start, end);
+}
+
 /**
  * Trim leading/trailing `-` from an already-collapsed slug. Uses string scans
  * (not a `/-+$/`-style regex) so it is provably linear — avoids the polynomial
  * ReDoS that CodeQL `js/polynomial-redos` flags on the anchored-quantifier form.
  */
 export function trimDashes(value: string): string {
-  let start = 0;
-  let end = value.length;
-  while (start < end && value.charCodeAt(start) === 45 /* '-' */) start += 1;
-  while (end > start && value.charCodeAt(end - 1) === 45 /* '-' */) end -= 1;
-  return value.slice(start, end);
+  return trimUnit(value, 45 /* '-' */);
+}
+
+/**
+ * Trim leading/trailing `/` from a site URL, for the URL → file path mapping
+ * every generator shares. Same result as
+ * `value.replace(/^\/+/, '').replace(/\/+$/, '')`, by string scan: the `/\/+$/`
+ * half of that is unanchored on the left, so on a long run of `/` that does not
+ * reach the end the engine retries from every slash (the same polynomial ReDoS
+ * as the `-` form above).
+ */
+export function trimSlashes(value: string): string {
+  return trimUnit(value, 47 /* '/' */);
 }
 
 /** Stable per-repo results URL. */

@@ -9,9 +9,10 @@
  * store instance actually writes.
  */
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { sha256Key } from './content-address.js';
 import { type ContentStore, type IngestSnapshot, type SnapshotStore } from './interfaces.js';
 
@@ -27,12 +28,33 @@ function keyToPath(root: string, key: string): string {
 export class FsContentStore implements ContentStore {
   constructor(private readonly root: string) {}
 
+  /**
+   * Store `bytes` under their sha256 key and return the key.
+   *
+   * The object is written to a private temporary file beside its address and
+   * then renamed onto it, so a reader, or a second writer of the same content,
+   * cannot observe a file that exists but is not finished, and a process that
+   * dies mid-write leaves the address untouched. The file is not flushed before
+   * the rename, so this is not a guarantee against power loss: a host that
+   * loses power right after a first put can keep the name and lose the data
+   * (the gate-row store has the same limit). There is deliberately no "already there, skip"
+   * test first. A file at the address is not proof that it holds the bytes the
+   * key names (objects used to be written in place, so an interrupted write
+   * left a short one there), and acting on such a test leaves a window between
+   * the check and the write. Putting the same content again replaces the object
+   * with identical bytes.
+   */
   async put(bytes: Uint8Array): Promise<string> {
     const key = sha256Key(bytes);
     const path = keyToPath(this.root, key);
-    if (!existsSync(path)) {
-      await mkdir(dirname(path), { recursive: true });
-      await writeFile(path, bytes, { mode: 0o600 });
+    await mkdir(dirname(path), { recursive: true });
+    const temporary = `${path}.${randomUUID()}.tmp`;
+    try {
+      await writeFile(temporary, bytes, { mode: 0o600, flag: 'wx' });
+      await rename(temporary, path);
+    } finally {
+      // Gone already after a successful rename; left behind only on failure.
+      await rm(temporary, { force: true });
     }
     return key;
   }

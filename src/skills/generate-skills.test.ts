@@ -47,6 +47,25 @@ describe('generateSkillsFiles', () => {
   it('pathFromUrl maps a skill URL to its index file', () => {
     expect(pathFromUrl('/skills/my-skill/')).toBe('skills/my-skill/index.html');
   });
+
+  it('trims the same slashes as before: only the leading and trailing runs', () => {
+    expect(pathFromUrl('///skills//x///')).toBe('skills//x/index.html');
+    expect(pathFromUrl('skills')).toBe('skills/index.html');
+    expect(pathFromUrl('///')).toBe('/index.html');
+    expect(pathFromUrl('')).toBe('/index.html');
+  });
+
+  it('maps a URL with a 100,000-slash run inside it in linear time (CodeQL js/polynomial-redos)', () => {
+    // The pumping string CodeQL reports: many repetitions of `/` that do not
+    // reach the end. The replaced `/\/+$/` retried from every slash of the run,
+    // which is tens of seconds at this size.
+    const url = `skills${'/'.repeat(100_000)}x`;
+    const started = performance.now();
+    const path = pathFromUrl(url);
+    const elapsed = performance.now() - started;
+    expect(path).toBe(`${url}/index.html`);
+    expect(elapsed).toBeLessThan(2_000);
+  });
 });
 
 describe('writeSkillsSite + end-to-end C3', () => {

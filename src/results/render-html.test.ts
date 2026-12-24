@@ -17,6 +17,8 @@ import {
   readableName,
   slug,
   specUrl,
+  trimDashes,
+  trimSlashes,
 } from './render-html.js';
 import { scanForAggregatePass } from './c3-scan.js';
 import { type RepoResults, type ResultsRow, type ResultsView } from './row-model.js';
@@ -63,6 +65,51 @@ describe('helpers', () => {
     expect(slug('sha256:ABCdef')).toBe('sha256-abcdef');
     expect(repoUrl('iec')).toBe('/results/iec/');
     expect(bundleUrl('iec', 'sha256:' + 'a'.repeat(4))).toBe('/results/iec/sha256-aaaa/');
+  });
+});
+
+describe('trimSlashes', () => {
+  it('trims only leading and trailing slashes', () => {
+    expect(trimSlashes('/results/iec/')).toBe('results/iec');
+    expect(trimSlashes('///results//iec///')).toBe('results//iec');
+    expect(trimSlashes('results')).toBe('results');
+    expect(trimSlashes('///')).toBe('');
+    expect(trimSlashes('')).toBe('');
+  });
+
+  it('agrees with the regex pair it replaced on every string up to 7 units of / a - newline', () => {
+    // The pre-change expression, kept as the reference. A newline is in the
+    // alphabet because `^` and `$` here are whole-string anchors (no m flag).
+    const reference = (value: string): string => value.replace(/^\/+/, '').replace(/\/+$/, '');
+    const alphabet = ['/', 'a', '-', '\n'];
+    let frontier = [''];
+    let compared = 0;
+    const disagreements: string[] = [];
+    for (let length = 0; length <= 7; length += 1) {
+      for (const value of frontier) {
+        if (trimSlashes(value) !== reference(value)) disagreements.push(value);
+        compared += 1;
+      }
+      frontier = frontier.flatMap((value) => alphabet.map((unit) => value + unit));
+    }
+    expect(disagreements).toEqual([]);
+    expect(compared).toBe(21_845);
+  });
+
+  it('trimDashes, now on the same scan, still trims dashes only, at both ends', () => {
+    expect(trimDashes('--a-b--')).toBe('a-b');
+    expect(trimDashes('/-a-/')).toBe('/-a-/');
+    expect(trimDashes('---')).toBe('');
+  });
+
+  it('is linear on a slash run that does not reach the end (CodeQL js/polynomial-redos)', () => {
+    // `/\/+$/` retried from every slash of this run: tens of seconds at this size.
+    const value = `a${'/'.repeat(100_000)}a`;
+    const started = performance.now();
+    const trimmed = trimSlashes(value);
+    const elapsed = performance.now() - started;
+    expect(trimmed).toBe(value);
+    expect(elapsed).toBeLessThan(2_000);
   });
 });
 

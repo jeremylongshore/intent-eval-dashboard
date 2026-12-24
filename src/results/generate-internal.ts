@@ -64,6 +64,7 @@ import {
   renderInternalIndex,
   renderInternalRepoPage,
 } from './render-internal.js';
+import { trimSlashes } from './render-html.js';
 
 /** A generated internal file: path under `site-internal/` → HTML content. */
 export interface InternalGeneratedFile {
@@ -186,8 +187,7 @@ export function generateInternalFiles(
 
 /** Turn an internal site URL like `/internal/results/iec/` into `internal/results/iec/index.html`. */
 export function pathFromInternalUrl(url: string): string {
-  const trimmed = url.replace(/^\/+/, '').replace(/\/+$/, '');
-  return `${trimmed}/index.html`;
+  return `${trimSlashes(url)}/index.html`;
 }
 
 /**

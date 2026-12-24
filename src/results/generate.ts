@@ -44,6 +44,7 @@ import {
   renderRepoPage,
   renderResultsIndex,
   repoUrl,
+  trimSlashes,
 } from './render-html.js';
 
 /**
@@ -136,8 +137,7 @@ export function generateResultsFiles(view: ResultsView): GeneratedFile[] {
 
 /** Turn a site URL like `/results/iec/` into a file path `results/iec/index.html`. */
 export function pathFromUrl(url: string): string {
-  const trimmed = url.replace(/^\/+/, '').replace(/\/+$/, '');
-  return `${trimmed}/index.html`;
+  return `${trimSlashes(url)}/index.html`;
 }
 
 /**
