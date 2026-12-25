@@ -101,6 +101,49 @@ describe('generation candidate application', () => {
     expect(await hasCurrentArtifactGeneration(options.publicRoot, generation)).toBe(true);
     expect(await hasCurrentArtifactGeneration(options.internalRoot, generation)).toBe(true);
   });
+  it('replaces the retained replay inputs with exactly the ones the candidate lists', async () => {
+    const stale = join(options.publicRoot, 'replay-inputs');
+    await mkdir(stale, { recursive: true });
+    await writeFile(join(stale, 'index.json'), 'yesterday index');
+    await writeFile(join(stale, 'iec.json'), 'yesterday iec');
+    await writeFile(join(stale, 'jrig.json'), 'yesterday jrig');
+    await writeFile(join(stale, 'authored.txt'), 'not ours');
+    await prepareGenerationCandidate({
+      ...options,
+      verifiedRepos: 1,
+      files: [
+        ...files,
+        { root: 'public', path: 'replay-inputs/index.json', html: 'today index' },
+        { root: 'public', path: 'replay-inputs/jrig.json', html: 'today jrig' },
+      ],
+    });
+    // Preparation leaves the served copies alone.
+    expect(await readFile(join(stale, 'jrig.json'), 'utf8')).toBe('yesterday jrig');
+    await applyGenerationCandidate(options);
+    expect(await readFile(join(stale, 'index.json'), 'utf8')).toBe('today index');
+    expect(await readFile(join(stale, 'jrig.json'), 'utf8')).toBe('today jrig');
+    // A source not verified today keeps no copy; a file we do not own is untouched.
+    await expect(readFile(join(stale, 'iec.json'))).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(await readFile(join(stale, 'authored.txt'), 'utf8')).toBe('not ours');
+  });
+
+  it('refuses a candidate that names a replay input outside the owned set', async () => {
+    await expect(
+      prepareGenerationCandidate({
+        ...options,
+        verifiedRepos: 1,
+        files: [...files, { root: 'public', path: 'replay-inputs/other.json', html: 'x' }],
+      }),
+    ).rejects.toThrow(/unknown or duplicate generated route/);
+    await expect(
+      prepareGenerationCandidate({
+        ...options,
+        verifiedRepos: 1,
+        files: [...files, { root: 'internal', path: 'replay-inputs/iec.json', html: 'x' }],
+      }),
+    ).rejects.toThrow(/unknown or duplicate generated route/);
+  });
+
   it('rejects a different valid build identity before any destination write', async () => {
     await prepare();
     await expect(

@@ -48,6 +48,7 @@ async function main(argv) {
   const { FsContentStore, FsSnapshotStore, systemIngestClock } =
     await import('../dist/ingest/storage-fs.js');
   const { FsGateRowStore } = await import('../dist/ingest/gate-row-store.js');
+  const { buildReplayInputFiles } = await import('../dist/ingest/replay-inputs.js');
   const { runLivePass } = await import('../dist/ingest/live-pass.js');
   const { restartPressure } = await import('../dist/freshness/restart-pressure.js');
   const { ContentStoreBundleResolver } = await import('../dist/results/bundle-resolver.js');
@@ -200,8 +201,9 @@ async function main(argv) {
   const snapshotStore = new FsSnapshotStore(root);
   const gateRowStore = new FsGateRowStore(root);
 
+  const manifestFetcher = new HttpManifestFetcher(makeManifestUrlResolver(pinned), 10000);
   const deps = {
-    fetcher: new HttpManifestFetcher(makeManifestUrlResolver(pinned), 10000),
+    fetcher: manifestFetcher,
     verifier: new SigstoreRowVerifier(1),
     contentStore,
     snapshotStore,
@@ -267,6 +269,25 @@ async function main(argv) {
       readFileSync(join(siteRoot, 'index.html'), 'utf8'),
     ),
   );
+
+  // --- retain: the manifests this publication was rendered from ---
+  // Only a source verified in this pass is kept: its page is the only kind the
+  // replay accepts, and the body on record is the one that pass just verified.
+  // A source served from a prior snapshot keeps no copy, so last run's file is
+  // removed with the other routes this candidate does not list.
+  const replayInputs = buildReplayInputFiles(
+    outcomes.flatMap((outcome) => {
+      const body = outcome.fresh ? manifestFetcher.fetchedBytes(outcome.repo) : undefined;
+      return body === undefined ? [] : [{ repo: outcome.repo, body }];
+    }),
+  );
+  publicFiles.push(...replayInputs.files);
+  console.log(
+    `── replay inputs retained: ${replayInputs.entries.map((entry) => entry.repo).join(', ') || 'none'}`,
+  );
+  for (const skip of replayInputs.skipped) {
+    console.warn(`⚠ replay input for "${skip.repo}" not retained (${skip.reason})`);
+  }
 
   await mkdir(privateRoot, { recursive: true, mode: 0o700 });
   const parent = await mkdtemp(join(privateRoot, 'render-'));

@@ -138,25 +138,55 @@ describe('HttpManifestFetcher (mocked fetch)', () => {
       signing: { issuer: 'i', subject: 's', workflowRef: 'w' },
       rows: [],
     };
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(manifest) } as Response),
-    );
+    const body = JSON.stringify(manifest, null, 1) + '\n';
+    globalThis.fetch = vi.fn(() => Promise.resolve(new Response(body, { status: 200 })));
     const fetcher = new HttpManifestFetcher(
       (repo) => `https://ci.example/${repo}/report-manifest.json`,
     );
+    expect(fetcher.fetchedBytes('iec')).toBeUndefined();
     const got = await fetcher.fetch('iec');
     expect(got.repo).toBe('iec');
+    // The body on record is the response as served, not a re-serialization.
+    expect(fetcher.fetchedBytes('iec')?.toString('utf8')).toBe(body);
+    expect(fetcher.fetchedBytes('iel')).toBeUndefined();
     const call = vi.mocked(globalThis.fetch).mock.calls[0];
     expect(call?.[0]).toBe('https://ci.example/iec/report-manifest.json');
     expect(call?.[1]?.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it('parses a body that starts with a byte-order mark and keeps the mark in the recorded bytes', async () => {
+    const bytes = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('{"repo":"iec"}')]);
+    globalThis.fetch = vi.fn(() => Promise.resolve(new Response(bytes, { status: 200 })));
+    const fetcher = new HttpManifestFetcher(() => 'https://ci.example/x');
+    expect((await fetcher.fetch('iec')).repo).toBe('iec');
+    expect(fetcher.fetchedBytes('iec')?.equals(bytes)).toBe(true);
+  });
+
   it('rejects on a non-2xx response', async () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) } as Response),
-    );
+    globalThis.fetch = vi.fn(() => Promise.resolve(new Response('{}', { status: 404 })));
     const fetcher = new HttpManifestFetcher(() => 'https://ci.example/x');
     await expect(fetcher.fetch('iec')).rejects.toThrow(/HTTP 404/);
+    expect(fetcher.fetchedBytes('iec')).toBeUndefined();
+  });
+
+  it('rejects a body that is not JSON and records nothing for it', async () => {
+    globalThis.fetch = vi.fn(() => Promise.resolve(new Response('<html>', { status: 200 })));
+    const fetcher = new HttpManifestFetcher(() => 'https://ci.example/x');
+    await expect(fetcher.fetch('iec')).rejects.toThrow(SyntaxError);
+    expect(fetcher.fetchedBytes('iec')).toBeUndefined();
+  });
+
+  it('forgets the previous body as soon as a later fetch for the same repo fails', async () => {
+    const responses = [
+      new Response('{"repo":"iec"}', { status: 200 }),
+      new Response('', { status: 503 }),
+    ];
+    globalThis.fetch = vi.fn(() => Promise.resolve(responses.shift() as Response));
+    const fetcher = new HttpManifestFetcher(() => 'https://ci.example/x');
+    await fetcher.fetch('iec');
+    expect(fetcher.fetchedBytes('iec')?.toString('utf8')).toBe('{"repo":"iec"}');
+    await expect(fetcher.fetch('iec')).rejects.toThrow(/HTTP 503/);
+    expect(fetcher.fetchedBytes('iec')).toBeUndefined();
   });
 
   it('rejects when the fetch itself throws (e.g. abort/timeout)', async () => {
