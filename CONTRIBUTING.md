@@ -7,9 +7,14 @@ Thanks for considering a contribution.
 ```bash
 git clone https://github.com/jeremylongshore/intent-eval-dashboard.git
 cd intent-eval-dashboard
-pnpm install
+pnpm install                       # also points git at the tracked commit hooks
 pnpm exec audit-harness verify     # harness self-check
 ```
+
+`pnpm install` sets `core.hooksPath` to `.beads/hooks` for this clone. From then on every
+commit runs `audit-harness verify` and `audit-harness escape-scan --staged`; a change that
+skips a test, deletes an assertion or edits a pinned policy file without a new pin is refused
+before it is pushed. CI runs the same checks on every pull request.
 
 ## Hard refusal triggers (read DR-035 § 8 before proposing changes)
 

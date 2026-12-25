@@ -21,6 +21,7 @@ on:
       - 'tsconfig*.json'
       - 'vitest.config.ts'
       - 'eslint.config.js'
+      - '.beads/hooks/**'
       # Every workflow and the manifest are hash-pinned, and harness:verify runs
       # only in this workflow. Without these two paths a workflow-only change
       # could merge with a stale pin.
@@ -41,6 +42,7 @@ on:
       - 'tsconfig*.json'
       - 'vitest.config.ts'
       - 'eslint.config.js'
+      - '.beads/hooks/**'
       # Every workflow and the manifest are hash-pinned, and harness:verify runs
       # only in this workflow. Without these two paths a workflow-only change
       # could merge with a stale pin.
@@ -118,6 +120,12 @@ jobs:
       # neuters the scanner is caught even when no pull request is open.
       - name: Escape-scan self-check (synthetic weakened tests MUST fail)
         run: node --test scripts/test-escape-scan-change.mjs
+
+      # The same proof for the local pre-commit hook in .beads/hooks: it refuses
+      # a staged skipped test and an unpinned policy edit, fails when the
+      # scanner is not installed, and its installer does nothing in CI.
+      - name: Commit-hook self-check (the local gate MUST refuse the same changes)
+        run: node --test scripts/test-commit-hooks.mjs
 
       # C3 HARD INTEGRITY GATE (DR-035 § 4 C3 — CTO + CMO + VP DevRel triple
       # refusal). Re-scan the COMMITTED site/results/ output independently of the

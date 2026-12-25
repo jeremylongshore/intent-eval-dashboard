@@ -7,3 +7,8 @@
 # bare globs, so each file is listed by its explicit path.
 scripts/escape-scan-change.sh
 scripts/test-escape-scan-change.mjs
+# The local pre-commit gate, the script that activates it and the test that
+# proves it refuses the same changes are policy for the same reason.
+.beads/hooks/pre-commit
+scripts/install-git-hooks.sh
+scripts/test-commit-hooks.mjs
