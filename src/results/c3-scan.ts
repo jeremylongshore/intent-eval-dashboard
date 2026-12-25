@@ -139,8 +139,67 @@ function findAggregatePassTokens(text: string): AggregatePassToken[] {
  * deliberately NOT `<p>`/`<td>`/`<div>`, which are too granular and would split
  * a legitimate single-predicate count from the URI it belongs to.
  */
-function scopeOpenRe(): RegExp {
-  return /<(li|tr|section)\b[^>]*>/gi;
+const GROUPING_TAG_NAMES = ['li', 'tr', 'section'] as const;
+
+const CODE_ASCII_CASE_BIT = 0x20;
+
+/** How far past a token its scope may reach when no grouping-open comes first. */
+const SCOPE_WINDOW = 400;
+
+/**
+ * Offset just past a grouping tag name (`li`, `tr` or `section`, ASCII
+ * case-insensitive, followed by a word boundary) at `from`, or -1.
+ *
+ * `name` is lowercase ASCII, so `unit | 0x20` equals a name unit only for that
+ * letter in either case; no other UTF-16 unit maps onto it. That is the same
+ * set a non-unicode `/i` regex accepts for an ASCII letter.
+ */
+function groupingNameEnd(text: string, from: number): number {
+  for (const name of GROUPING_TAG_NAMES) {
+    let matched = true;
+    for (let offset = 0; offset < name.length; offset += 1) {
+      if ((text.charCodeAt(from + offset) | CODE_ASCII_CASE_BIT) !== name.charCodeAt(offset)) {
+        matched = false;
+        break;
+      }
+    }
+    if (matched) {
+      const end = from + name.length;
+      return WORD_UNIT_RE.test(text.charAt(end)) ? -1 : end;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Offsets of every grouping-open tag, in order.
+ *
+ * These are exactly the match starts of
+ *
+ *   /<(li|tr|section)\b[^>]*>/gi
+ *
+ * found with one left-to-right pass. That regex retries `[^>]*` from every
+ * `<li` when no `>` follows, which is quadratic on a page with many unterminated
+ * tags, and the scanner used to run it once per token. Here each `<` is visited
+ * once, a tag's `>` is located with one forward search, and the search resumes
+ * after it (so a `<tr` inside another tag's attributes is not a second open,
+ * as with the regex). When no `>` remains, no later tag can close either.
+ */
+function findScopeOpens(text: string): number[] {
+  const opens: number[] = [];
+  let cursor = text.indexOf('<');
+  while (cursor !== -1) {
+    const nameEnd = groupingNameEnd(text, cursor + 1);
+    if (nameEnd === -1) {
+      cursor = text.indexOf('<', cursor + 1);
+      continue;
+    }
+    const close = text.indexOf('>', nameEnd);
+    if (close === -1) break;
+    opens.push(cursor);
+    cursor = text.indexOf('<', close + 1);
+  }
+  return opens;
 }
 
 /** A single C3 violation found in some text. */
@@ -155,90 +214,129 @@ export interface C3Violation {
   readonly excerpt: string;
 }
 
-/** Distinct predicate URIs referenced within `text`. */
-function distinctPredicateUris(text: string): string[] {
-  const found = new Set<string>();
-  for (const m of text.matchAll(PREDICATE_URI_RE)) {
-    found.add(m[0].toLowerCase());
-  }
-  return [...found];
+/** One predicate URI occurrence: where it sits and its lowercased text. */
+interface PredicateUriHit {
+  readonly index: number;
+  readonly end: number;
+  readonly uri: string;
 }
 
-/**
- * Find the enclosing-scope substring for a match at `matchIndex`.
- *
- * We take the text from the START of the nearest preceding block-open tag to a
- * bounded window after the match (so a per-predicate `<li>` count is scoped to
- * its own `<li>`, not the whole list). If no block-open precedes it, we use the
- * whole document (fail-closed widening).
- */
-function scopeFor(text: string, matchIndex: number): { scope: string; enclosed: boolean } {
-  // Collect every grouping-open tag position once (fresh regex — no shared state).
-  const opens: number[] = [];
-  const re = scopeOpenRe();
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) {
-    opens.push(m.index);
-    // Guard against zero-width matches advancing the cursor.
-    if (m.index === re.lastIndex) re.lastIndex += 1;
+/** Every predicate URI occurrence in `text`, in order. */
+function findPredicateUris(text: string): PredicateUriHit[] {
+  const hits: PredicateUriHit[] = [];
+  for (const m of text.matchAll(PREDICATE_URI_RE)) {
+    hits.push({ index: m.index, end: m.index + m[0].length, uri: m[0].toLowerCase() });
   }
+  return hits;
+}
 
-  // Nearest grouping-open at or before the match => scope start. `enclosed`
-  // records whether any grouping element actually wraps the hit.
-  let scopeStart = 0;
-  let enclosed = false;
-  for (const pos of opens) {
-    if (pos <= matchIndex) {
-      scopeStart = pos;
-      enclosed = true;
-    } else {
-      break;
-    }
-  }
-
-  // Scope end: the FIRST grouping-open strictly after the match (so a
-  // per-predicate <li>/<tr> count is scoped to its own group), bounded by a
-  // +400 window.
-  const windowEnd = Math.min(text.length, matchIndex + 400);
-  let scopeEnd = windowEnd;
-  for (const pos of opens) {
-    if (pos > matchIndex) {
-      scopeEnd = Math.min(pos, windowEnd);
-      break;
-    }
-  }
-  return { scope: text.slice(scopeStart, scopeEnd), enclosed };
+/** Distinct URIs of `hits`, in order of first appearance. */
+function distinctUris(hits: readonly PredicateUriHit[]): string[] {
+  return [...new Set(hits.map((hit) => hit.uri))];
 }
 
 /**
  * Scan one text blob (HTML) for cross-predicate aggregate-PASS% violations.
  *
  * Returns every violation found. An empty array means the text is C3-clean.
+ *
+ * Scope of a token: from the nearest grouping-open at or before it (document
+ * start when there is none) to the first grouping-open after it, bounded by
+ * `SCOPE_WINDOW` characters past the token's start. The predicate URIs counted
+ * for a token are the ones the URI pattern finds in that slice.
+ *
+ * The scan is one forward sweep. Tokens, grouping-opens and URI occurrences are
+ * each found once for the whole document, and three cursors advance together:
+ *
+ * - Tokens arrive in order, so the enclosing grouping-open only moves forward.
+ * - Within one group a later token's scope ends no earlier than an earlier
+ *   token's, so the group's distinct URIs are accumulated rather than recounted.
+ * - A URI occurrence that the window end cuts is re-read from its own start to
+ *   the cut (at most `SCOPE_WINDOW` characters), because the slice the scope
+ *   describes then holds a shorter URI, or none. A URI cannot span a
+ *   grouping-open (it contains no `<`) or a token (it contains no whitespace),
+ *   so the window end is the only place a cut can happen.
+ *
+ * Work is linear in the document plus the size of the returned violations.
  */
 export function scanForAggregatePass(text: string): C3Violation[] {
-  const violations: C3Violation[] = [];
-  const docUriCount = distinctPredicateUris(text).length;
+  const tokens = findAggregatePassTokens(text);
+  if (tokens.length === 0) return [];
 
-  for (const hit of findAggregatePassTokens(text)) {
-    const { scope, enclosed } = scopeFor(text, hit.index);
-    let uris = distinctPredicateUris(scope);
-    // Fail-closed widening: if the hit is NOT wrapped in any grouping element
-    // (no <li>/<tr>/<section> encloses it) and the whole document mixes >= 2
-    // predicate URIs, treat the hit as document-scoped. An ungrouped aggregate
-    // on a multi-predicate page must not slip through.
-    if (!enclosed && docUriCount >= 2) {
-      uris = distinctPredicateUris(text);
+  const opens = findScopeOpens(text);
+  const uriHits = findPredicateUris(text);
+  const documentUris = distinctUris(uriHits);
+  const violations: C3Violation[] = [];
+
+  let openCursor = 0; // opens[0 .. openCursor) start at or before the current token
+  let uriCursor = 0; // first URI occurrence not yet folded into the current group
+  let scopeStart = 0;
+  let enclosed = false;
+  let groupSeen = new Set<string>();
+  let groupUris: string[] = [];
+  let groupSnapshot: readonly string[] = [];
+
+  for (const hit of tokens) {
+    let entered = false;
+    while (openCursor < opens.length && opens[openCursor]! <= hit.index) {
+      openCursor += 1;
+      entered = true;
     }
-    if (uris.length >= 2) {
-      const start = Math.max(0, hit.index - 60);
-      const end = Math.min(text.length, hit.index + hit.match.length + 60);
-      violations.push({
-        match: hit.match,
-        predicateUris: uris,
-        index: hit.index,
-        excerpt: text.slice(start, end).replace(/\s+/g, ' ').trim(),
-      });
+    if (entered) {
+      scopeStart = opens[openCursor - 1]!;
+      enclosed = true;
+      groupSeen = new Set<string>();
+      groupUris = [];
+      groupSnapshot = [];
     }
+    const windowEnd = Math.min(text.length, hit.index + SCOPE_WINDOW);
+    const scopeEnd =
+      openCursor < opens.length ? Math.min(opens[openCursor]!, windowEnd) : windowEnd;
+
+    while (uriCursor < uriHits.length && uriHits[uriCursor]!.index < scopeStart) {
+      uriCursor += 1;
+    }
+    while (uriCursor < uriHits.length && uriHits[uriCursor]!.end <= scopeEnd) {
+      const { uri } = uriHits[uriCursor]!;
+      if (!groupSeen.has(uri)) {
+        groupSeen.add(uri);
+        groupUris.push(uri);
+      }
+      uriCursor += 1;
+    }
+
+    // A URI the window end cuts: what the scope slice holds of it, if anything.
+    let cutUri: string | undefined;
+    const next = uriHits[uriCursor];
+    if (next !== undefined && next.index < scopeEnd) {
+      const partial = findPredicateUris(text.slice(next.index, scopeEnd))[0];
+      if (partial !== undefined && !groupSeen.has(partial.uri)) cutUri = partial.uri;
+    }
+
+    let uris: readonly string[];
+    if (!enclosed && documentUris.length >= 2) {
+      // Fail-closed widening: if the hit is NOT wrapped in any grouping element
+      // (no <li>/<tr>/<section> encloses it) and the whole document mixes >= 2
+      // predicate URIs, treat the hit as document-scoped. An ungrouped aggregate
+      // on a multi-predicate page must not slip through.
+      uris = documentUris;
+    } else if (groupUris.length + (cutUri === undefined ? 0 : 1) < 2) {
+      continue;
+    } else {
+      // Copy the group's list only when it has grown since the last copy, so
+      // violations in one group share an array instead of each taking its own.
+      if (groupSnapshot.length !== groupUris.length) groupSnapshot = [...groupUris];
+      uris = cutUri === undefined ? groupSnapshot : [...groupSnapshot, cutUri];
+    }
+
+    const start = Math.max(0, hit.index - 60);
+    const end = Math.min(text.length, hit.index + hit.match.length + 60);
+    violations.push({
+      match: hit.match,
+      predicateUris: uris,
+      index: hit.index,
+      excerpt: text.slice(start, end).replace(/\s+/g, ' ').trim(),
+    });
   }
   return violations;
 }
