@@ -175,6 +175,17 @@ results browser. Architecture is locked by DR-035 (ISEDC Session 8, ratified
 
 ### Fixed
 
+- **The aggregate-pass scanner now runs in time proportional to the page**
+  (bd_000-projects-g0ziy.32). `scanForAggregatePass` recomputed each token's
+  scope from scratch: it re-ran the grouping-tag regex over the whole document
+  and re-counted the scope's predicate URIs once per token, so a page a
+  publisher can influence could hold the required C3 gate for minutes (about
+  2 s at 100 KB, four times that per doubling; 23 s at 200 KB for a run of
+  unterminated `<li`). Scopes are now found in one forward sweep. Findings are
+  unchanged: a differential test compares the sweep with the previous scope
+  logic on 6,000 generated pages, and both agree on every file under `site/`.
+  A 3 MiB page of tokens scans in about 2 s.
+
 - Preserve repository-specific gate-row provenance and fallback Rekor anchors
   for identical bundle keys, with atomic v2 sidecar writes and matching-only
   legacy reads (puxu.23). Public and internal consumers retain repo context and
