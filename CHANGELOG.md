@@ -17,6 +17,18 @@ results browser. Architecture is locked by DR-035 (ISEDC Session 8, ratified
 
 ### Added
 
+- Each publication now carries the source manifests it was rendered from
+  (bd_000-projects-g0ziy.33). `site/replay-inputs/<repo>.json` holds the exact
+  bytes fetched for every source verified in the run, and
+  `site/replay-inputs/index.json` records each file's size and SHA-256.
+  `verify.sh` reads them from the selected publication, so a page can be
+  replayed after a source republishes without the reader having saved anything.
+  Before this, a page that depended on a frequently republished source could be
+  reproduced for only a few hours. The replay receipt gains `manifest_source`
+  (`publication`, `directory` or `live`). A copy that does not match its
+  recorded digest fails the replay. Publications made earlier, and sources
+  served from an earlier snapshot, carry no copy and still use the live source
+  or `--manifests`.
 - Activated verified result generation on the public site. Current rows use
   verified producer inputs and include signed rollout reasons. Signed
   withdrawals return HTTP 410; historical routes without verified evidence

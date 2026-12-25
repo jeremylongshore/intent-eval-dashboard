@@ -65,6 +65,83 @@ export function comparePublicBytes(replayed, published, observed) {
   return digest(replayed);
 }
 
+const REPLAY_INPUTS_INDEX = 'replay-inputs/index.json';
+
+/**
+ * Read a publication's replay-input index. The renderer under replay may predate
+ * this file, so the reader is self-contained here and trusts nothing it parses:
+ * a path is accepted only when it is the one fixed path for its source.
+ */
+export function parseRetainedInputs(text, repos) {
+  const index = JSON.parse(text);
+  if (
+    index === null ||
+    typeof index !== 'object' ||
+    Array.isArray(index) ||
+    Object.keys(index).sort().join() !== 'inputs,schema' ||
+    index.schema !== 'dashboard-replay-inputs/v1' ||
+    !Array.isArray(index.inputs)
+  )
+    throw new Error('Unreadable replay-input index in this publication');
+  const retained = new Map();
+  for (const entry of index.inputs) {
+    if (
+      entry === null ||
+      typeof entry !== 'object' ||
+      Array.isArray(entry) ||
+      Object.keys(entry).sort().join() !== 'bytes,path,repo,sha256' ||
+      !repos.includes(entry.repo) ||
+      retained.has(entry.repo) ||
+      entry.path !== 'replay-inputs/' + entry.repo + '.json' ||
+      typeof entry.sha256 !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(entry.sha256) ||
+      !Number.isSafeInteger(entry.bytes) ||
+      entry.bytes < 0
+    )
+      throw new Error('Unreadable replay-input index in this publication');
+    retained.set(entry.repo, { path: entry.path, sha256: entry.sha256, bytes: entry.bytes });
+  }
+  return retained;
+}
+
+/** A retained manifest must be the bytes its index describes. A mismatch is never skipped. */
+export function checkRetainedManifest(repo, entry, bytes) {
+  if (bytes.length !== entry.bytes || digest(bytes) !== 'sha256:' + entry.sha256)
+    throw new Error('Retained manifest for ' + repo + ' does not match its recorded digest');
+  return bytes;
+}
+
+/**
+ * Choose the manifest bytes for one source, in order: a directory the reader
+ * supplied, the copy the publication retained, the source's current release.
+ * `retained` is null for a publication that predates retention. Only a source
+ * the publication kept no copy of falls through to the network.
+ */
+export async function selectManifest(repo, { directory, retained, readPublished, fetchLive }) {
+  if (directory !== undefined)
+    return { bytes: await readFile(join(resolve(directory), repo + '.json')), source: 'directory' };
+  const entry = retained?.get(repo);
+  if (entry)
+    return {
+      bytes: checkRetainedManifest(repo, entry, readPublished(entry.path)),
+      source: 'publication',
+    };
+  return { bytes: await fetchLive(), source: 'live' };
+}
+
+/** Read files of one publication from the reader's clone. `has` tells absent from unreadable. */
+export function publicationReader(verifierRoot, publication) {
+  const git = (args, options) =>
+    execFileSync('git', ['--no-replace-objects', '-C', verifierRoot, ...args], options);
+  return {
+    read: (path) => git(['show', publication + ':site/' + path], { maxBuffer: 32 * 1024 * 1024 }),
+    has: (path) =>
+      git(['ls-tree', '-z', '--name-only', publication, '--', 'site/' + path], {
+        encoding: 'utf8',
+      }) !== '',
+  };
+}
+
 async function getBytes(url, follow = false) {
   const response = await fetch(url, {
     redirect: follow ? 'follow' : 'error',
@@ -84,12 +161,7 @@ async function main(args) {
   if (positionals.length !== 4 || !/^[0-9a-f]{40}$/.test(publication))
     throw new Error('Invalid invocation; use verify.sh');
   const verifierRoot = fileURLToPath(new URL('..', import.meta.url));
-  const published = (path) =>
-    execFileSync(
-      'git',
-      ['--no-replace-objects', '-C', verifierRoot, 'show', publication + ':site/' + path],
-      { maxBuffer: 32 * 1024 * 1024 },
-    );
+  const { read: published, has: isPublished } = publicationReader(verifierRoot, publication);
   const git = (...args) =>
     execFileSync('git', ['--no-replace-objects', '-C', checkout, ...args], {
       encoding: 'utf8',
@@ -154,15 +226,21 @@ async function main(args) {
     verifier: new SigstoreRowVerifier(1),
   };
   const urlFor = makeManifestUrlResolver(policy);
+  const retained = isPublished(REPLAY_INPUTS_INDEX)
+    ? parseRetainedInputs(published(REPLAY_INPUTS_INDEX).toString('utf8'), INGEST_REPOS)
+    : null;
   const repos = [];
   const inputs = [];
   for (const repo of selected) {
     const ingestedAt = clocks.get(repo);
     if (!ingestedAt) throw new Error('Replay requires a fresh input for ' + repo);
     const url = urlFor(repo);
-    const manifest = values.manifests
-      ? await readFile(join(resolve(values.manifests), repo + '.json'))
-      : await getBytes(url, true);
+    const { bytes: manifest, source: manifestSource } = await selectManifest(repo, {
+      directory: values.manifests,
+      retained,
+      readPublished: published,
+      fetchLive: () => getBytes(url, true),
+    });
     const snapshot = await runIngestWorker(repo, {
       ...deps,
       fetcher: { fetch: async () => JSON.parse(manifest.toString('utf8')) },
@@ -173,6 +251,7 @@ async function main(args) {
     inputs.push({
       repo,
       source_url: url,
+      manifest_source: manifestSource,
       manifest_sha256: digest(manifest),
       ingested_at: ingestedAt,
       snapshot_sha256: digest(canonicalJsonBytes(snapshot)),

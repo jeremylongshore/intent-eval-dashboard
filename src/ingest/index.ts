@@ -81,6 +81,18 @@ export {
 
 // --- fetcher ---
 export { HttpManifestFetcher, type ManifestUrlResolver } from './fetcher-http.js';
+export {
+  REPLAY_INPUTS_DIR,
+  REPLAY_INPUTS_INDEX,
+  REPLAY_INPUTS_SCHEMA,
+  REPLAY_INPUT_MAX_BYTES,
+  buildReplayInputFiles,
+  replayInputPath,
+  type ReplayInputEntry,
+  type ReplayInputFiles,
+  type ReplayInputSkipReason,
+  type ReplayInputSource,
+} from './replay-inputs.js';
 
 // --- manifest URL resolver (step-1 wiring: repo → Release asset URL) ---
 export {

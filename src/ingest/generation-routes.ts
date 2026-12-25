@@ -19,6 +19,8 @@ const resultRoute = new RegExp(
 const testingRoute = new RegExp(
   `^internal/testing/(?:index\\.html|${REPOS}/index\\.html)(?![\\s\\S])`,
 );
+// The manifests a publication was rendered from: an index and one file per source.
+const replayInputRoute = new RegExp(`^replay-inputs/(?:index|${REPOS})\\.json(?![\\s\\S])`);
 export type RouteRoot = 'public' | 'internal';
 export interface RouteFile {
   readonly root: RouteRoot;
@@ -57,6 +59,7 @@ export function ownsGeneratedRoute(root: RouteRoot, path: string): boolean {
     return false;
   return root === 'public'
     ? resultRoute.test(path) ||
+        replayInputRoute.test(path) ||
         ['index.html', 'evals/index.html', 'status/index.html', GENERATION_MARKER].includes(path)
     : testingRoute.test(path) ||
         (path.startsWith('internal/') && resultRoute.test(path.slice('internal/'.length))) ||
@@ -139,7 +142,14 @@ async function inventory(root: string, kind: RouteRoot): Promise<Candidate['file
     // Unrecognized authored files are preserved, never adopted or deleted.
   }
   for (const prefix of kind === 'public'
-    ? ['results', 'evals/index.html', 'status/index.html', 'index.html', GENERATION_MARKER]
+    ? [
+        'results',
+        'replay-inputs',
+        'evals/index.html',
+        'status/index.html',
+        'index.html',
+        GENERATION_MARKER,
+      ]
     : ['internal/results', 'internal/testing', GENERATION_MARKER])
     await visit(prefix);
   return files.sort((a, b) => a.path.localeCompare(b.path));
