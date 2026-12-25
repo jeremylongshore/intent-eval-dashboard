@@ -103,6 +103,8 @@ On failure → ingest worker crashes with structured reason; supervisor marks `l
 
 `@intentsolutions/audit-harness` vendored as dev dep per IS Testing SOP. Run `pnpm exec audit-harness verify` for hash-pinned policy verification before commits.
 
+**Local commit gate:** `pnpm install` points the clone at the tracked hooks in `.beads/hooks` (`scripts/install-git-hooks.sh`; a no-op in CI, because the regenerate job commits generated pages). `.beads/hooks/pre-commit` then runs `audit-harness verify` and `audit-harness escape-scan --staged` on every commit and refuses to pass when the scanner is not installed, so run `pnpm install` in a new worktree before committing. Each hook file starts with a section managed by the Beads CLI; keep the repository's own gates outside those markers. CI runs the same two commands and cannot be skipped, so it remains the gate.
+
 `tests/TESTING.md` is the per-repo testing-policy doc. CI references in-repo harness commands — never `~/.claude/` paths.
 
 **Full pre-commit gate chain:** `pnpm run check` runs `node --test scripts/test-public-render-replay.mjs` → `format:check` → `lint` → `typecheck` → `build` → `test` → all generators (`generate:results` + `generate:skills` + `generate:status` + `generate:internal` + `generate:internal-testing` + `generate:retractions` + `generate:navigation` + `generate:analytics`) → `lint:c3` + `lint:c3:internal` + `lint:uptime` + `lint:arm-symmetry`. Run it before every commit.

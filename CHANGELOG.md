@@ -17,6 +17,15 @@ results browser. Architecture is locked by DR-035 (ISEDC Session 8, ratified
 
 ### Added
 
+- A local commit gate (bd_000-projects-31azs.2.3). The repository had no git
+  hooks, so a weakened test was first seen by CI. `.beads/hooks/pre-commit` now
+  runs `audit-harness verify` and `audit-harness escape-scan --staged` on every
+  commit and refuses to pass when the scanner is not installed. `pnpm install`
+  activates the hooks through `scripts/install-git-hooks.sh`, which does nothing
+  in CI so the regenerate job's commits are unaffected.
+  `scripts/test-commit-hooks.mjs` proves each refusal on every CI run. `.gitignore`
+  now excludes everything under `.beads/` except the store pointer and the hooks,
+  so a task-record export written there cannot be committed.
 - Each publication now carries the source manifests it was rendered from
   (bd_000-projects-g0ziy.33). `site/replay-inputs/<repo>.json` holds the exact
   bytes fetched for every source verified in the run, and

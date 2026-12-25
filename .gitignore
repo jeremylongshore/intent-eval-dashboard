@@ -68,3 +68,11 @@ ehthumbs.db
 # Python bytecode (scripts/regenerate.py is run locally)
 __pycache__/
 *.pyc
+
+# --- Beads ---
+# Task records live in a shared store outside this repository. Only the pointer
+# to it and the git hooks are tracked; an export written here must never be
+# committed.
+.beads/*
+!.beads/redirect
+!.beads/hooks/
