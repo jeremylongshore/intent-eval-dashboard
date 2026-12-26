@@ -1,0 +1,53 @@
+{
+  "schema": "dashboard-replay-inputs/v1",
+  "inputs": [
+    {
+      "repo": "ccp",
+      "path": "replay-inputs/ccp.json",
+      "sha256": "5293d9844be16daf06bcd8a7c6eae54f92a46f32096397c7fd966e00848c38fb",
+      "bytes": 64761
+    },
+    {
+      "repo": "iah",
+      "path": "replay-inputs/iah.json",
+      "sha256": "9c38d80325630902d6995d3f758bd8c650d02d0b44528740639f581d8ea602d4",
+      "bytes": 12848
+    },
+    {
+      "repo": "iaj",
+      "path": "replay-inputs/iaj.json",
+      "sha256": "d49579958b1769b662a680ef14f13b26c6b379f0f72791e35e8e33b8d4727e82",
+      "bytes": 11337
+    },
+    {
+      "repo": "iar",
+      "path": "replay-inputs/iar.json",
+      "sha256": "734c5549b822e68f6907cacadba2c61407c725cdaa70a1cacd2cfa8b10579a5c",
+      "bytes": 23778
+    },
+    {
+      "repo": "iec",
+      "path": "replay-inputs/iec.json",
+      "sha256": "7af1ff3fe95e133694d6498501d6e18e957856eca1d73ef1586956ceb92dc222",
+      "bytes": 23400
+    },
+    {
+      "repo": "iel",
+      "path": "replay-inputs/iel.json",
+      "sha256": "238816844a3903f4f3cabd41c19b4e8d6d509e2e5a10197363e2959fa6dcbc97",
+      "bytes": 11002
+    },
+    {
+      "repo": "jrig",
+      "path": "replay-inputs/jrig.json",
+      "sha256": "a687ca33dce5fe539a34ca4a90a6a8feb8738a2c5a6750311c16efdfc2c622b6",
+      "bytes": 181868
+    },
+    {
+      "repo": "qmd",
+      "path": "replay-inputs/qmd.json",
+      "sha256": "14f1988c27633cec17f8e80fb792e8ca24bc5e6b64147e16740956d57d9db09b",
+      "bytes": 35270
+    }
+  ]
+}
