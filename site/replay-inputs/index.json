@@ -4,8 +4,8 @@
     {
       "repo": "ccp",
       "path": "replay-inputs/ccp.json",
-      "sha256": "91de00c848092fa867a8c6526b0152a116354c473674ff68169f1d34ab3ede58",
-      "bytes": 64181
+      "sha256": "7ac27b0516aa0b701b9d58c96b4d86f62cfb7a89302b8535ac345b50a68847f9",
+      "bytes": 64710
     },
     {
       "repo": "iah",
@@ -40,8 +40,8 @@
     {
       "repo": "jrig",
       "path": "replay-inputs/jrig.json",
-      "sha256": "41572d3ac9a655d8ce1d9c852b494d761e64a7af3aa026be4e156d8b20f84777",
-      "bytes": 178008
+      "sha256": "e3e165a3c01d290db4e19d253a153717b7273b5cd02ab62f7cdcc20f081f914f",
+      "bytes": 178501
     },
     {
       "repo": "qmd",
