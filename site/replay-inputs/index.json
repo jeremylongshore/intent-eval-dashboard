@@ -40,8 +40,8 @@
     {
       "repo": "jrig",
       "path": "replay-inputs/jrig.json",
-      "sha256": "f788e8464e99a290eaef91b4891c4c04f4d663a314992bb7e0583587c1f31186",
-      "bytes": 179042
+      "sha256": "28b3441323df5d5a53fead279515be636608e1d704a25f4a3d042e4da7fe5498",
+      "bytes": 177549
     },
     {
       "repo": "qmd",
